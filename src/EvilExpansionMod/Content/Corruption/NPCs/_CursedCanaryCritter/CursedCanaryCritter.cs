@@ -43,11 +43,11 @@ public sealed class CursedCanaryCritter : ModNPC {
         NPC.DeathSound = SoundID.NPCDeath6 with { Volume = 0.8f };
         NPC.catchItem = ModContent.ItemType<CursedCanaryItem>();
 
-        SpawnModBiomes = [ModContent.GetInstance<UnderworldCorruptionBiome>().Type];
-
         NPC.buffImmune[BuffID.CursedInferno] = true;
         NPC.buffImmune[BuffID.OnFire] = true;
         NPC.lavaImmune = true;
+
+        SpawnModBiomes = [ModContent.GetInstance<UnderworldCorruptionBiome>().Type];
     }
     public override float SpawnChance(NPCSpawnInfo spawnInfo) {
         if(spawnInfo.Player.InModBiome<UnderworldCorruptionBiome>()) {

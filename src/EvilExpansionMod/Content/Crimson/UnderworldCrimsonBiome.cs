@@ -5,6 +5,7 @@ using Terraria.ModLoader;
 
 namespace EvilExpansionMod.Content.Biomes;
 
+[Autoload(false)] // TO BE MANUALLY ADDED TO LoadOrderForcer.cs!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 public sealed class UnderworldCrimsonBiome : ModBiome, IHasCustomLavaBiome {
     public override SceneEffectPriority Priority => SceneEffectPriority.Environment;
     public override float GetWeight(Player player) => 0.75f;

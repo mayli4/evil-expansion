@@ -101,7 +101,7 @@ public sealed class LavaLizardCritter : ModNPC {
         NPC.aiStyle = -1;
         //NPC.friendly = true;
 
-        NPC.rarity = 1;
+        NPC.rarity = 0;
 
         NPC.DeathSound = SoundID.NPCDeath1;
 

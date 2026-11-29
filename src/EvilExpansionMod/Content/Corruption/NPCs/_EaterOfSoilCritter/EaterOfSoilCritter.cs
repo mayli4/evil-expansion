@@ -56,8 +56,6 @@ internal class EaterOfSoilHead : WormHead {
         NPC.DeathSound = SoundID.NPCDeath1 with { Volume = 0.8f };
         NPC.catchItem = ModContent.ItemType<EaterOfSoilItem>();
 
-        SpawnModBiomes = [ModContent.GetInstance<UnderworldCorruptionBiome>().Type];
-
         NPC.buffImmune[BuffID.CursedInferno] = true;
         NPC.buffImmune[BuffID.OnFire] = true;
         NPC.lavaImmune = true;
@@ -68,7 +66,9 @@ internal class EaterOfSoilHead : WormHead {
         NPC.knockBackResist = 0f;
         NPC.friendly = false;
 
-        NPC.rarity = 1;
+        NPC.rarity = 0;
+
+        SpawnModBiomes = [ModContent.GetInstance<UnderworldCorruptionBiome>().Type];
     }
     public override float SpawnChance(NPCSpawnInfo spawnInfo) {
         if(spawnInfo.Player.InModBiome<UnderworldCorruptionBiome>()) {

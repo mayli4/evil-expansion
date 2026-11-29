@@ -32,6 +32,26 @@ public class FlameInAnAirBalloonedDevilOWarItem : ModItem {
             .AddTile(TileID.TinkerersWorkbench)
             .Register();
     }
+    public override bool PreDrawInInventory(SpriteBatch spriteBatch, Vector2 position, Rectangle frame, Color drawColor, Color itemColor, Vector2 origin, float scale) {
+        // Change this path to your separate larger inventory texture or use the main texture
+        Texture2D texture = ModContent.Request<Texture2D>("EvilExpansionMod/Assets/Images/Misc/Items/FlameInAnInflatableDevilOWar/FlameInAnInflatableDevilOWarItem").Value;
+
+        // Multiply the scale factor (e.g., 1.5f for 50% larger)
+        float customScale = scale * 1.1f;
+
+        spriteBatch.Draw(
+            texture,
+            position,
+            null,
+            drawColor,
+            0f,
+            origin,
+            customScale,
+            SpriteEffects.None,
+            0f
+        );
+        return false; // Return false to stop the default engine drawing
+    }
     public override void UpdateVanity(Player player) {
         if(player.whoAmI == Main.myPlayer) {
             if(_projectileID != -1 && Main.projectile[_projectileID].active && Main.projectile[_projectileID].owner == player.whoAmI && Main.projectile[_projectileID].type == ModContent.ProjectileType<AirBalloonedDevilOWarProjectile>()) {

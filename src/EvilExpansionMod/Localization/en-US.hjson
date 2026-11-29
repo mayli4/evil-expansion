@@ -302,7 +302,7 @@ Mods: {
 			}
 
 			FireInALanternItem: {
-				DisplayName: Fire in a Lantern
+				DisplayName: Flame in a Lantern
 				Tooltip:
 					'''
 					Allows the user to double jump

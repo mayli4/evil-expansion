@@ -498,7 +498,8 @@ public sealed class CursedSpiritNPC : ModNPC {
             SoundEngine.PlaySound(SoundID.DD2_BetsyFireballShot with
             {
                 Pitch = 2.1f + Main.rand.NextFloatDirection() * 0.3f,
-            }, NPC.Center);
+            },
+            NPC.Center);
         }
     }
 

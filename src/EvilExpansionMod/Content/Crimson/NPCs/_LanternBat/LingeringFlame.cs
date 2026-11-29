@@ -37,6 +37,8 @@ public class LingeringFlameProjectile : ModProjectile {
         Projectile.alpha = 255;
         Projectile.usesLocalNPCImmunity = true;
         Projectile.localNPCHitCooldown = 30;
+
+        CooldownSlot = 0; // This makes it such that the Bat and Flame can hit the player simultaneously
     }
 
     public override bool ShouldUpdatePosition() => false;

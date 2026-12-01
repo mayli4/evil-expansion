@@ -287,9 +287,9 @@ public class FireInALanternFlame : ModProjectile {
                 flameShader,
                 ("time", 0.025f * Main.GameUpdateCount + Projectile.whoAmI + 10),
                 ("size", new Vector2(1, 1)),
-                ("flameColor", new Color(255, 106, 0).ToVector4()),
+                ("flameColor", new Color(255, 78, 0).ToVector4()),
                 ("coreColor", new Color(234, 255, 0).ToVector4()),
-                ("outerCoreColor", new Color(255, 150, 0).ToVector4()),
+                ("outerCoreColor", new Color(255, 126, 0).ToVector4()),
                 ("noiseScale", 0.5f),
                 ("flameSize", currentFlameSize),
                 ("tex1", noiseTexture1)
@@ -305,6 +305,8 @@ public class FireInALanternFlame : ModProjectile {
                 Effect = flameShader
             })
             .ApplyOutline(new Color(255, 150, 0))
+            .ApplyOutline(new Color(255, 78, 0) * 0.7f)
+            .ApplyOutline(new Color(255, 78, 0) * 0.4f)
             .End();
 
         var snapshot = Main.spriteBatch.CaptureEndBegin(new() { BlendState = BlendState.Additive });

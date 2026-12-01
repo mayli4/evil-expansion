@@ -191,7 +191,17 @@ public sealed class CursedSpiritNPC : ModNPC {
         var moveSpeed = NPC.velocity.Length();
         var moveDirection = NPC.velocity / moveSpeed;
 
-        switch(SpiritType) {
+
+
+        Tile BlockInside = Framing.GetTileSafely((int)(NPC.Center.X / 16f), (int)(NPC.Center.Y / 16f));
+
+        if(BlockInside.HasTile && Main.tileSolid[BlockInside.TileType]) {
+
+            NPC.velocity += new Vector2(0.2f, 0.2f) * NPC.Center.DirectionTo(Target.Center);
+        }
+
+
+            switch(SpiritType) {
             case SpiritType.Splitter:
                 UpdateSplitter(moveDirection);
                 break;
@@ -591,7 +601,7 @@ public sealed class CursedSpiritNPC : ModNPC {
         }
     }
 
-    public override void OnHitPlayer(Player target, Player.HurtInfo hurtInfo) {
+    public bool Concussed() {
         switch(SpiritType) {
             case SpiritType.Ram:
                 NPC.velocity = -NPC.velocity;
@@ -615,6 +625,20 @@ public sealed class CursedSpiritNPC : ModNPC {
                 SetState(RamState.Concussion);
                 break;
         }
+        return true;
+    }
+    public override void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone) {
+        Concussed();
+        return;
+    }
+    public override void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone) {
+        Concussed();
+        return;
+    }
+
+    public override void OnHitPlayer(Player target, Player.HurtInfo hurtInfo) {
+        Concussed();
+        return;
     }
 
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor) {
@@ -660,15 +684,14 @@ public sealed class CursedSpiritNPC : ModNPC {
         );
 
         spriteBatch.EndBegin(initialSnapshot);
-
         var effectMatrix = Graphics.WorldTransformMatrix;
         var trailPositions = _trailPositions;
 
         if(NPC.IsABestiaryIconDummy) {
-            effectMatrix = Graphics.ScreenTransformMatrix; // ?? idk
+            effectMatrix = Main.UIScaleMatrix;
             trailPositions = [NPC.Center, NPC.Center - Vector2.UnitY * 38f];
         }
-
+        
         var irisPosition = NPC.Center + moveDirection * 2.5f + 0.5f * new Vector2(
             MathF.Sin(0.11f * Main.GameUpdateCount + NPC.whoAmI * 283.289f),
             MathF.Sin(0.17f * Main.GameUpdateCount + NPC.whoAmI * 133.289f));

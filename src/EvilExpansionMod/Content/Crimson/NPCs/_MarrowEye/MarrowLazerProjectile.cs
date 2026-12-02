@@ -23,9 +23,9 @@ public class MarrowLazerProjectile : ModProjectile {
     //Color secondaryColor = new(26, 23, 145);
     //Color highlightColor = new(255, 10, 255);
 
-    Color mainColor = new(21, 8, 30);
-    Color secondaryColor = new(253, 20, 179);
-    Color highlightColor = new(255, 120, 240);
+    Color mainColor = new(27, 20, 48);
+    Color secondaryColor = new(76, 32, 83);
+    Color highlightColor = new(148, 52, 139);
 
     //Color mainColor = new(21, 8, 30);
     //Color secondaryColor = new(253, 60, 179);
@@ -164,8 +164,8 @@ public class MarrowLazerProjectile : ModProjectile {
         var texture0 = Assets.Images.Sample.Trail2.Asset.Value;
         var texture1 = Assets.Images.Sample.PortalNoise.Asset.Value;
         var effect = Assets.Shaders.Pixel.MarrowLaser.Asset.Value;
-
-        Graphics.Begin(Graphics.WorldTransformMatrix)
+        var Eyeglow = Assets.Images.Crimson.NPCs.MarrowEye.MarrowEyeIrisGlow.Asset.Value;
+        Graphics.BeginPixelated(Graphics.WorldTransformMatrix)
             .SetEffectParams(
                 effect,
                 ("uLength", Projectile.scale),
@@ -182,11 +182,14 @@ public class MarrowLazerProjectile : ModProjectile {
             .SetSamplerState(0, SamplerState.LinearWrap)
             .SetTexture(1, texture1, SamplerState.LinearWrap)
             .SetBlendState(BlendState.AlphaBlend)
+
+
+
             .DrawTexture(new()
             {
                 Texture = texture0,
                 Position = Projectile.position,
-                Color = Color.White,
+                Color = Color.White * Scale,
                 Rotation = rotation,
                 Origin = new Vector2(0, texture0.Height / 2f),
                 Scale = new Vector2(
@@ -195,8 +198,23 @@ public class MarrowLazerProjectile : ModProjectile {
                 SpriteEffects = SpriteEffects.None,
                 Effect = effect,
             })
-            .ApplyOutline(highlightColor)
-            .ApplyBloom(1.5f)
+                        .DrawTexture(new()
+            {
+                Texture = Eyeglow,
+                Position = Projectile.Center ,
+                Color = Color.White * Scale,
+                Rotation = rotation,
+                Origin = new Vector2(10, 8),
+                Scale = new Vector2(
+                    Scale / 1,
+                    Scale / 1),
+                SpriteEffects = SpriteEffects.None,
+                Effect = null,
+            })
+            .ApplyOutline(new Color(236, 80, 218) * Scale)
+            .ApplyOutline(new Color(255, 250, 250) * Scale * 0.9f)
+            .ApplyOutline(new Color(236, 80, 218) * Scale * 0.4f)
+            .ApplyBloom(0.05f)
             .End();
 
         Main.spriteBatch.End(out var ss);

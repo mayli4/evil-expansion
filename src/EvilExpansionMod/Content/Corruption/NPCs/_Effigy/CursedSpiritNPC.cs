@@ -775,7 +775,7 @@ public sealed class CursedSpiritNPC : ModNPC {
                 Color = new Color(101, 157, 19),
                 Rotation = Main.GameUpdateCount * -0.080f,
                 Origin = 16f * Vector2.One,
-                Scale = Vector2.One,
+                Scale = Vector2.One * 0.825f,
             })
             .DrawTexture(new()
             {
@@ -784,7 +784,7 @@ public sealed class CursedSpiritNPC : ModNPC {
                 Color = new Color(101, 157, 19),
                 Rotation = -Main.GameUpdateCount * -0.090f,
                 Origin = 16f * Vector2.One,
-                Scale = Vector2.One * 0.925f,
+                Scale = Vector2.One * 0.825f,
             })
             .DrawTexture(new()
             {
@@ -792,7 +792,7 @@ public sealed class CursedSpiritNPC : ModNPC {
                 Position = irisPosition,
                 Color = new Color(125, 199, 32),
                 Origin = 16f * Vector2.One,
-                Scale = Vector2.One * 0.725f,
+                Scale = Vector2.One * 0.525f,
             })
             .DrawTexture(new()
             {
@@ -800,7 +800,7 @@ public sealed class CursedSpiritNPC : ModNPC {
                 Position = irisPosition,
                 Color = GhostColor3,
                 Origin = 16f * Vector2.One,
-                Scale = Vector2.One * 0.625f,
+                Scale = Vector2.One * 0.425f,
             })
 
             .ApplyOutline(new Color(182, 199, 5))
@@ -816,7 +816,7 @@ public sealed class CursedSpiritNPC : ModNPC {
         var maskRotation = NPC.velocity.X * 0.1f;
         if(NPC.IsABestiaryIconDummy) { 
             maskRotation = 0f;
-            Lookatplayer = Vector2.Zero;
+            Lookatplayer = new Vector2(-1,-1) ;
 
 
         }

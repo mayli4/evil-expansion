@@ -835,9 +835,10 @@ case 34:
 public abstract class ChandelierTile : FurnitureTile
 {
     public override int VanillaTileType => TileID.Chandeliers;
-
-    public virtual Asset<Texture2D> FlameTexture => ModContent.Request<Texture2D>(Texture + "_Glow");
-
+    private Asset<Texture2D> FlameTexture;
+    public override void Load() {
+    FlameTexture = ModContent.Request<Texture2D>($"{Texture}_Glow");
+    }
     public override void SetStaticDefaults()
     {
         base.SetStaticDefaults();
@@ -847,6 +848,7 @@ public abstract class ChandelierTile : FurnitureTile
         Main.tileFrameImportant[Type] = true;
         Main.tileLavaDeath[Type] = true;
         TileID.Sets.IsAMechanism[Type] = true;
+        TileID.Sets.MultiTileSway[Type] = true;
         AddToArray(ref TileID.Sets.RoomNeeds.CountsAsTorch);
 #endregion
 
@@ -862,6 +864,13 @@ public abstract class ChandelierTile : FurnitureTile
         TileObjectData.newTile.DrawYOffset = -2;
         TileObjectData.addTile(Type);
 #endregion
+    }
+
+
+    public override void SetDrawPositions(int i, int j, ref int width, ref int offsetY, ref int height, ref short tileFrameX, ref short tileFrameY) {
+        // Due to MultiTileVine rendering the tile 2 pixels higher than expected for modded tiles using TileObjectData.DrawYOffset, we need to add 2 to fix the math for correct drawing
+        offsetY += 2;
+        return;
     }
     public override void HitWire(int i, int j)
     {
@@ -897,33 +906,40 @@ public abstract class ChandelierTile : FurnitureTile
         }
         return;
     }
-    
-    public override void PostDraw(int i, int j, SpriteBatch spriteBatch) {
-        
-        var tile = Main.tile[i, j];
 
-        if(!TileDrawing.IsVisible(tile)) {
-            return;
+    public override bool PreDraw(int i, int j, SpriteBatch spriteBatch) {
+        Tile tile = Main.tile[i, j];
+
+        if(TileObjectData.IsTopLeft(tile)) {
+            // Makes this tile sway in the wind and with player interaction when used with TileID.Sets.MultiTileSway
+            Main.instance.TilesRenderer.AddSpecialPoint(i, j, TileDrawing.TileCounterType.MultiTileVine);
         }
 
-        Vector2 zero = Main.drawToScreen ? Vector2.Zero : new Vector2(Main.offScreenRange);
+        // We must return false here to prevent the normal tile drawing code from drawing the default static tile. Without this a duplicate tile will be drawn.
+        return false;
+    }
 
-        ulong randSeed = Main.TileFrameSeed ^ (ulong)((long)j << 32 | (long)(uint)i); // Don't remove any casts. ok buddy
-        Color color = new Color(100, 100, 100, 0);
-        int width = 20;
-        int height = 20;
-        int frameX = tile.TileFrameX;
-        int frameY = tile.TileFrameY;
-        int style = TileObjectData.GetTileStyle(Main.tile[i, j]);
+    public override void AdjustMultiTileVineParameters(int i, int j, ref float? overrideWindCycle, ref float windPushPowerX, ref float windPushPowerY, ref bool dontRotateTopTiles, ref float totalWindMultiplier, ref Texture2D glowTexture, ref Color glowColor) {
+        // Vanilla chandeliers all share these parameters.
+        overrideWindCycle = 1f;
+        windPushPowerY = 0;
+        }
 
-        for(int k = 0; k < 7; k++) {
-            float xx = Utils.RandomInt(ref randSeed, -10, 11) * 0.15f;
-            float yy = Utils.RandomInt(ref randSeed, -10, 1) * 0.35f;
+    public override void GetTileFlameData(int i, int j, ref TileDrawing.TileFlameData tileFlameData) {
+        ulong flameSeed = Main.TileFrameSeed ^ (ulong)(((long)i << 32) | (uint)j);
 
-            spriteBatch.Draw(FlameTexture.Value, new Vector2(i * 16 - (int)Main.screenPosition.X + xx, j * 16 - (int)Main.screenPosition.Y + yy) + zero, new Rectangle(frameX, frameY, width, height), color, 0f, default, 1f, SpriteEffects.None, 0f);
+        tileFlameData.flameTexture = FlameTexture.Value;
+        tileFlameData.flameSeed = flameSeed;
+                tileFlameData.flameCount = 7;
+                tileFlameData.flameColor = new Color(100, 100, 100, 0);
+                tileFlameData.flameRangeXMin = -10;
+                tileFlameData.flameRangeXMax = 11;
+                tileFlameData.flameRangeYMin = -10;
+                tileFlameData.flameRangeYMax = 1;
+                tileFlameData.flameRangeMultX = 0.15f;
+                tileFlameData.flameRangeMultY = 0.35f;
         }
     }
-}
 
 public abstract class ChandelierItem<T> : FurnitureItem<T>
     where T : ModTile
@@ -1819,11 +1835,13 @@ case 660:
 */
 
 // TODO: DustType, AddMapEntry
-public abstract class LanternTile : FurnitureTile {
+public abstract class LanternTile : FurnitureTile { //im so fuckinnggggg full of examplemod
     public override int VanillaTileType => TileID.HangingLanterns;
 
-    public virtual Asset<Texture2D> FlameTexture => ModContent.Request<Texture2D>(Texture + "_Glow");
-
+    private Asset<Texture2D> FlameTexture;
+    public override void Load() {
+        FlameTexture = ModContent.Request<Texture2D>($"{Texture}_Glow");
+    }
     public override void SetStaticDefaults() {
         base.SetStaticDefaults();
 
@@ -1834,6 +1852,7 @@ public abstract class LanternTile : FurnitureTile {
         Main.tileLavaDeath[Type] = true;
 
         #region Sets
+        TileID.Sets.MultiTileSway[Type] = true;
         TileID.Sets.IsAMechanism[Type] = true;
         AddToArray(ref TileID.Sets.RoomNeeds.CountsAsTorch);
         #endregion
@@ -1847,6 +1866,11 @@ public abstract class LanternTile : FurnitureTile {
         TileObjectData.addAlternate(0);
         TileObjectData.addTile(Type);
         #endregion
+    }
+    public override void SetDrawPositions(int i, int j, ref int width, ref int offsetY, ref int height, ref short tileFrameX, ref short tileFrameY) {
+        // Due to MultiTileVine rendering the tile 2 pixels higher than expected for modded tiles using TileObjectData.DrawYOffset, we need to add 2 to fix the math for correct drawing
+        offsetY += 2;
+        return;
     }
     public override void HitWire(int i, int j) {
         var tile = Main.tile[i, j];
@@ -1866,29 +1890,37 @@ public abstract class LanternTile : FurnitureTile {
         }
     }
 
-    public override void PostDraw(int i, int j, SpriteBatch spriteBatch) {
-        var tile = Main.tile[i, j];
+    public override bool PreDraw(int i, int j, SpriteBatch spriteBatch) {
+        Tile tile = Main.tile[i, j];
 
-        if(!TileDrawing.IsVisible(tile)) {
-            return;
+        if(TileObjectData.IsTopLeft(tile)) {
+            // Makes this tile sway in the wind and with player interaction when used with TileID.Sets.MultiTileSway
+            Main.instance.TilesRenderer.AddSpecialPoint(i, j, TileDrawing.TileCounterType.MultiTileVine);
         }
 
-        Vector2 zero = Main.drawToScreen ? Vector2.Zero : new Vector2(Main.offScreenRange);
+        // We must return false here to prevent the normal tile drawing code from drawing the default static tile. Without this a duplicate tile will be drawn.
+        return false;
+    }
 
-        ulong randSeed = Main.TileFrameSeed ^ (ulong)((long)j << 32 | (long)(uint)i); // Don't remove any casts. ok buddy
-        Color color = new Color(100, 100, 100, 0);
-        int width = 20;
-        int height = 20;
-        int frameX = tile.TileFrameX;
-        int frameY = tile.TileFrameY;
-        int style = TileObjectData.GetTileStyle(Main.tile[i, j]);
+    public override void AdjustMultiTileVineParameters(int i, int j, ref float? overrideWindCycle, ref float windPushPowerX, ref float windPushPowerY, ref bool dontRotateTopTiles, ref float totalWindMultiplier, ref Texture2D glowTexture, ref Color glowColor) {
+        // Vanilla chandeliers all share these parameters.
+        overrideWindCycle = 1f;
+        windPushPowerY = 0;
+    }
 
-        for(int k = 0; k < 7; k++) {
-            float xx = Utils.RandomInt(ref randSeed, -10, 11) * 0.15f;
-            float yy = Utils.RandomInt(ref randSeed, -10, 1) * 0.35f;
+    public override void GetTileFlameData(int i, int j, ref TileDrawing.TileFlameData tileFlameData) {
+        ulong flameSeed = Main.TileFrameSeed ^ (ulong)(((long)i << 32) | (uint)j);
 
-            spriteBatch.Draw(FlameTexture.Value, new Vector2(i * 16 - (int)Main.screenPosition.X + xx, j * 16 - (int)Main.screenPosition.Y + yy) + zero, new Rectangle(frameX, frameY, width, height), color, 0f, default, 1f, SpriteEffects.None, 0f);
-        }
+        tileFlameData.flameTexture = FlameTexture.Value;
+        tileFlameData.flameSeed = flameSeed;
+        tileFlameData.flameCount = 7;
+        tileFlameData.flameColor = new Color(100, 100, 100, 0);
+        tileFlameData.flameRangeXMin = -10;
+        tileFlameData.flameRangeXMax = 11;
+        tileFlameData.flameRangeYMin = -10;
+        tileFlameData.flameRangeYMax = 1;
+        tileFlameData.flameRangeMultX = 0.15f;
+        tileFlameData.flameRangeMultY = 0.35f;
     }
 
     public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b) {

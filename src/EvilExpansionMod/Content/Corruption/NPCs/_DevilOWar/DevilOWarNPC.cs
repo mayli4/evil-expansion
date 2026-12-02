@@ -123,7 +123,12 @@ public sealed class DevilOWarNPC : ModNPC {
         npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<RawShadowScalesItem>(), 2, 1, 3));
         npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<InflatableDevilOWarItem>(), 50, 1, 1));
     }
-
+    public override bool PreAI() { // Making it float in liquids
+        if(NPC.wet && NPC.velocity.Y > -6f) {
+            NPC.velocity.Y -= 0.115f;
+        }
+        return true;
+    }
     public override void AI() {
         NPC.TargetClosest();
         if(Target is { active: true, dead: false }) {

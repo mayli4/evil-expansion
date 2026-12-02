@@ -3,6 +3,7 @@ using EvilExpansionMod.Common.Graphics;
 using EvilExpansionMod.Content.Particles;
 using EvilExpansionMod.Content.Tiles.Banners;
 using EvilExpansionMod.Core;
+using EvilExpansionMod.Utilities;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
@@ -24,6 +25,8 @@ public sealed class EffigyNPC : ModNPC {
     private int animCounter;
     private byte spawnedSprits;
     private int spawnTimer;
+    private int attackTimer = 0;
+    private int gatlingTimer = 0;
     static float DifficultyScaler => Main.expertMode ? (Main.masterMode ? 2f : 1.5f) : 1f;
 
     public const int DEATH_TIME = 5 * 60;
@@ -97,10 +100,65 @@ public sealed class EffigyNPC : ModNPC {
         for(int j = 1; j <= 5; j++)
             GoreLoader.AddGoreFromTexture<SimpleModGore>(Mod, "EvilExpansionMod/Assets/Images/Gores/EffigyGore" + j);
     }
-
+    Player Target => Main.player[NPC.target];
     public override void AI() {
+        Main.NewText("attackTimer" + attackTimer, Microsoft.Xna.Framework.Color.White);
         squashStretch = Vector2.Lerp(squashStretch, Vector2.One, 0.1f);
-        
+
+        NPC.TargetClosest(true);
+        Player target = Main.player[NPC.target];
+
+        NPC.ai[0]++;
+
+        int burstStart = Main.expertMode ? 60 * 8 : 60 * 12;
+        int shotInterval = 6;
+        int burstCount = 8;
+        int burstEnd = burstStart + (shotInterval * burstCount);
+
+        if(NPC.ai[0] >= burstStart && NPC.ai[0] < burstEnd && (NPC.ai[0] - burstStart) % shotInterval == 0 && !dead) {
+            if(Main.netMode != NetmodeID.MultiplayerClient) {
+                var position = NPC.Center;
+                var velocity = Helper.InitialVelocityRequiredToHitPosition(
+                    position,
+                    Target.Center + Target.velocity * 40f + 40f * Vector2.UnitX * Main.rand.NextFloatDirection(),
+                    SpiritFireball.Gravity,
+                    15f
+                );
+
+                Projectile.NewProjectile(
+                    NPC.GetSource_FromAI(),
+                    NPC.Center - new Vector2(0f, 16 * 4f),
+                    velocity.RotatedBy(Math.PI * Main.rand.NextFloat(-0.07f, 0.07f)),
+                    ModContent.ProjectileType<SpiritFireball>(),
+                    16,
+                    0.3f
+                );
+                squashStretch = new Vector2(1.15f, 0.9f);
+
+                SoundEngine.PlaySound(SoundID.Zombie3 with
+                {
+                    Pitch = 1.5f + Main.rand.NextFloatDirection() * 0.3f,
+                    Volume = 0.4f,
+                    MaxInstances = 50,
+                    SoundLimitBehavior = SoundLimitBehavior.ReplaceOldest
+                },
+                NPC.Center);
+
+                SoundEngine.PlaySound(SoundID.DD2_BetsyFireballShot with
+                {
+                    Pitch = 1f + Main.rand.NextFloatDirection() * 0.5f,
+                    Volume = 0.6f
+                },
+                NPC.Center);
+            }
+        }
+
+        // Reset the timer
+        if(NPC.ai[0] >= burstEnd) {
+            NPC.ai[0] = 0f;
+            NPC.netUpdate = true; // Keep multiplayer synced
+        }
+
         if(dead) {
             deadTimer++;
             animCounter++;

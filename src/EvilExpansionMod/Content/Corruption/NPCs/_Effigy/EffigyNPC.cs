@@ -25,8 +25,6 @@ public sealed class EffigyNPC : ModNPC {
     private int animCounter;
     private byte spawnedSprits;
     private int spawnTimer;
-    private int attackTimer = 0;
-    private int gatlingTimer = 0;
     static float DifficultyScaler => Main.expertMode ? (Main.masterMode ? 2f : 1.5f) : 1f;
 
     public const int DEATH_TIME = 5 * 60;
@@ -102,7 +100,6 @@ public sealed class EffigyNPC : ModNPC {
     }
     Player Target => Main.player[NPC.target];
     public override void AI() {
-        Main.NewText("attackTimer" + attackTimer, Microsoft.Xna.Framework.Color.White);
         squashStretch = Vector2.Lerp(squashStretch, Vector2.One, 0.1f);
 
         NPC.TargetClosest(true);

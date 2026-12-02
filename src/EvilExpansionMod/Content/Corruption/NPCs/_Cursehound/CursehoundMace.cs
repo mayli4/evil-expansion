@@ -164,7 +164,7 @@ public sealed class CursehoundMace : ModProjectile {
         }
         Projectile.NewProjectile(Projectile.GetSource_FromThis(), Projectile.Center + Vector2.UnitY * 12, Vector2.Zero, ModContent.ProjectileType<MaceCrack>(), 0, 0);
 
-        int amount = (int) (Main.rand.Next(4, 8) * (Main.expertMode ? 1.5f : 1f));
+        int amount = (int) (Main.rand.Next(6, 8) * (Main.expertMode ? 1.5f : 1f));
 
         for(int k = 0; k < amount; k++) {
             Projectile.NewProjectile(
@@ -172,7 +172,7 @@ public sealed class CursehoundMace : ModProjectile {
                 Projectile.Center,
                 -Vector2.UnitY.RotatedByRandom(MathHelper.PiOver4 * 0.7f) * Main.rand.NextFloat(6f, 18f) * (Main.expertMode ? 1.3f : 1f),
                 ModContent.ProjectileType<MaceDebris>(),
-                Projectile.damage / 3,
+                Projectile.damage / 2,
                 0,
                 Projectile.owner);
         }
@@ -267,17 +267,20 @@ public sealed class CursehoundMace : ModProjectile {
 internal class MaceDebris : ModProjectile {
     public override string Texture => Assets.Images.Corruption.NPCs.Cursehound.Debris.KEY;
 
+    private int collideTimer = 10;
+
     private Rectangle _frame;
     Color glowColor => Color.White * ((255f - Projectile.alpha * 2f) / 255f);
 
     public override void SetDefaults() {
         Projectile.width = 18;
         Projectile.height = 18;
-        Projectile.tileCollide = true;
+        Projectile.tileCollide = false;
         Projectile.timeLeft = 320;
         Projectile.friendly = false;
         Projectile.hostile = true;
         Projectile.damage = 15;
+        Projectile.ignoreWater = true;
         Projectile.aiStyle = -1;
         Projectile.penetrate = 15;
     }
@@ -287,6 +290,11 @@ internal class MaceDebris : ModProjectile {
     }
 
     public override void AI() {
+        if(collideTimer <= 0) {
+            Projectile.tileCollide = true;
+        }
+        else collideTimer--;
+
         Projectile.velocity.Y += 0.3f;
         Projectile.rotation += Projectile.velocity.X * 0.1f;
 

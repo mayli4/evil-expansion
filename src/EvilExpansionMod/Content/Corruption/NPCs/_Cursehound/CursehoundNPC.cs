@@ -111,6 +111,10 @@ public sealed class CursehoundNPC : ModNPC {
             NPC.defense = 28;
         }
     }
+    public override bool CanHitPlayer(Player target, ref int cooldownSlot) {
+        // Return false to prevent contact damage
+        return false;
+    }
     public override void Load() {
         for(int j = 1; j <= 8; j++)
             GoreLoader.AddGoreFromTexture<SimpleModGore>(Mod, "EvilExpansionMod/Assets/Images/Gores/CursehoundGore" + j);
@@ -220,7 +224,7 @@ public sealed class CursehoundNPC : ModNPC {
     private void Movement(float distanceToTarget, float distanceToPlayerX, bool broadLineOfSight) {
         bool isInsideSolid = Collision.SolidCollision(NPC.position, NPC.width, NPC.height);
 
-        float maceAttackRange = 550f;
+        float maceAttackRange = 800f;
         float roarAttackMinRange = 200f;
         float roarAttackMaxRange = 700f;
         float runThreshold = 300f;
@@ -351,7 +355,10 @@ public sealed class CursehoundNPC : ModNPC {
            //if(NPC.velocity.Y > 0 && distanceToTarget < 16 * 5) jumpPhasingTimer = 0;
         }
 
-        if(Target.Bottom.Y > NPC.Bottom.Y && distanceToPlayerX < 16 * 8 || Target.Bottom.Y > NPC.Bottom.Y + 16 * 40) { // If Hound is above AND horizontally close OR really far above
+        if(Target.Bottom.Y > NPC.Bottom.Y && distanceToPlayerX < 16 * 8 && distanceToTarget > 16 * 10 || Target.Bottom.Y > NPC.Bottom.Y + 16 * 40) { // If Hound is above AND horizontally close OR really far above
+            if(NPC.velocity.Y < 0 && !isInsideSolid) { // To make it harder for the Hound to overshoot the super jump
+                NPC.velocity.Y += 1f;
+            }
             tooLongAboveYou++;
             if(distanceToTarget > 16 * 40) tooLongAboveYou++;
             if(distanceToTarget > 16 * 80) tooLongAboveYou++;
@@ -364,11 +371,29 @@ public sealed class CursehoundNPC : ModNPC {
         }
         else NPC.noTileCollide = false;
 
-        if(NPC.velocity.Y != 0) airTime++;
-        if(airTime > 60 * 1 && NPC.velocity.Y == 0) {
+        if(NPC.velocity.Y != 0) { // Airtime counter + custom gravity
+            airTime++;
+            NPC.noGravity = true;
+
+            float customGravity = 0.25f;
+            float customMaxFallSpeed = 30f; // Increase or remove this limit
+
+            NPC.velocity.Y += customGravity;
+            if(NPC.velocity.Y > customMaxFallSpeed) {
+                NPC.velocity.Y = customMaxFallSpeed;
+            }
+        }
+        else NPC.noGravity = false;
+
+        if(airTime > 60 * 1 && NPC.velocity.Y == 0) { // Stomp vfx/sfx
+            NPC.noGravity = false;
             float airTimeMultipier = airTime / 30;
             SoundEngine.PlaySound(Assets.Sounds.Cursehound.CursehoundStep1.Asset with { Pitch = -0.3f, PitchVariance = 0.2f }, NPC.Center);
-            if(airTime > 60 * 2) SoundEngine.PlaySound(SoundID.Item14 with { Pitch = Main.rand.NextFloat(-0.2f, 0.2f), Volume = 1f }, NPC.Center);
+            Main.instance.CameraModifiers.Add(new ExplosionShakeCameraModifier(4f, 0.6f));
+            if(airTime > 60 * 2) {
+                SoundEngine.PlaySound(SoundID.Item14 with { Pitch = Main.rand.NextFloat(-1f, -0.5f), Volume = 1f }, NPC.Center);
+                Main.instance.CameraModifiers.Add(new ExplosionShakeCameraModifier(12f, 0.6f));
+            }
 
             for(int i = 0; i < 6 + airTimeMultipier; i++) {
                 var dustPos = NPC.Bottom + Main.rand.NextVector2Circular(120f, 20f)
@@ -469,8 +494,8 @@ public sealed class CursehoundNPC : ModNPC {
                 NPC.GetSource_FromAI(),
                 launchOrigin.X,
                 launchOrigin.Y,
-                velocity.X * 1.9f,
-                velocity.Y / 1.9f,
+                velocity.X * 1.8f,
+                velocity.Y / 1.8f,
                 ModContent.ProjectileType<CursehoundMace>(),
                 90 / 2,
                 5f,
@@ -683,7 +708,7 @@ public sealed class CursehoundNPC : ModNPC {
                 break;
 
             case State.Walking:
-                NPC.frameCounter += 0.2f;
+                NPC.frameCounter += 0.1f;
                 if(NPC.frameCounter >= 9) {
                     NPC.frameCounter = 0;
                 }
@@ -696,7 +721,7 @@ public sealed class CursehoundNPC : ModNPC {
                     NPC.frameCounter = 0;
                     //ueah i hate this but im lazy
                     // I'll kill you Sucs
-                    SoundEngine.PlaySound(Assets.Sounds.Cursehound.CursehoundStep1.Asset with { Pitch = 0.0f, PitchVariance = 0.4f }, NPC.Center);
+                    SoundEngine.PlaySound(Assets.Sounds.Cursehound.CursehoundStep1.Asset with { Pitch = 0.0f, PitchVariance = 0.5f}, NPC.Center);
                     for(int i = 0; i < Main.rand.NextFloat(3f,5f); i++) {
                         var dustPos = NPC.Bottom + Main.rand.NextVector2Circular(120f, 20f)
                             + Vector2.UnitY * 1.5f;

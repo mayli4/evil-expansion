@@ -17,12 +17,13 @@ public class SpiritFireball : ModProjectile {
 
     Vector2[] _trailPositions;
     public static readonly float Gravity = 0.3f;
-    public static readonly int MaxTimeLeft = 130;
+    public static readonly int MaxTimeLeft = 60 * 5;
 
     float Scale => 1f - MathF.Pow((float)(MaxTimeLeft - Projectile.timeLeft) / MaxTimeLeft, 2);
 
     public readonly static Color GhostColor1 = new(214, 237, 5);
     public readonly static Color GhostColor2 = new(181, 200, 4);
+    private int lavaTimer = 10;
 
     public override void SetDefaults() {
         Projectile.width = 16;
@@ -46,6 +47,12 @@ public class SpiritFireball : ModProjectile {
         target.AddBuff(BuffID.CursedInferno, 60 * 1);
     }
     public override void AI() {
+        if(Projectile.lavaWet && lavaTimer <= 0) {
+            Projectile.Kill();
+            return;
+        }
+        else lavaTimer--;
+
         _trailPositions ??= [.. Enumerable.Repeat(Projectile.Center, 6)];
         var i = _trailPositions.Length - 1;
         while(i > 0) {

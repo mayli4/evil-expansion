@@ -46,14 +46,14 @@ public class FireInALanternItem : ModItem {
             SoundEngine.PlaySound(SoundID.Item151 with
             {
                 Pitch = 1.5f + Main.rand.NextFloatDirection() * 0.3f,
-                Volume = 0.4f
+                Volume = 0.6f
             },
             player.Center);
 
             SoundEngine.PlaySound(SoundID.DD2_PhantomPhoenixShot with
             {
                 Pitch = 1f + Main.rand.NextFloatDirection() * 1f,
-                Volume = 0.6f
+                Volume = 2f
             },
             player.Center);
 

@@ -88,16 +88,12 @@ public class PusImpNPC : ModNPC {
             new FlavorTextBestiaryInfoElement(Mods.EvilExpansionMod.Bestiary.PusImpNPCBestiary.KEY),
         });
     }
-    public override bool PreAI() {
-        bool inLava = Collision.LavaCollision(NPC.position, NPC.width, NPC.height);  //Making it float... floaty imp
-        if(inLava) {
-            if(NPC.velocity.Y > -1.5f) {
-                NPC.velocity.Y -= 0.5f;
-            }
+    public override bool PreAI() { // Making it float in liquids
+        if(NPC.wet && NPC.velocity.Y > -1.5f) {
+            NPC.velocity.Y -= 0.5f;
         }
         return true;
     }
-
     public override void HitEffect(NPC.HitInfo hit) {
         if (NPC.life <= 0) {
             for(int i = 0; i < 150; i++) {

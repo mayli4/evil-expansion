@@ -183,7 +183,7 @@ public class LanternBatNPC : ModNPC {
                         NPC.Center,
                         Vector2.Zero,
                         ModContent.ProjectileType<LingeringFlameProjectile>(),
-                        Main.expertMode ? (int) 20 : (int) 40,
+                        Main.expertMode ? (int) 25 : (int) 50,
                         0,
                         Main.myPlayer,
                         NPC.whoAmI,

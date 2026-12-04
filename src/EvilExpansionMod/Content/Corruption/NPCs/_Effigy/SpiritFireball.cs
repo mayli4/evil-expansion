@@ -148,6 +148,7 @@ public class SpiritFireball : ModProjectile {
                 Scale = Vector2.One * 0.3f,
             })
             .ApplyOutline(CursedSpiritNPC.GhostColor1)
+            .ApplyOutline(CursedSpiritNPC.GhostColor1 * 0.7f)
             .End();
 
         return false;

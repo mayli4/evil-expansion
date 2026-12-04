@@ -50,7 +50,7 @@ public class MarrowEyeRingProjectile : ModProjectile, IPreDrawEverything {
             Position = Projectile.position + new Vector2(0, texture.Height),
             Source = null,
             Rotation = Projectile.rotation - MathHelper.PiOver2,
-            Color = Lighting.GetColor(Projectile.Center.ToTileCoordinates()) * ((255 - Projectile.alpha) / 255f),
+            Color = Lighting.GetColor(Projectile.Center.ToTileCoordinates()) * (((255 - Projectile.alpha) / 255f) * 0.33f),
             Origin = new Vector2(0,0),
         });
     }

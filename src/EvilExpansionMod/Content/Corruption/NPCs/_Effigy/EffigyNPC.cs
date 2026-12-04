@@ -1,3 +1,4 @@
+using Daybreak.Common.Mathematics;
 using Daybreak.Common.Rendering;
 using EvilExpansionMod.Common.Graphics;
 using EvilExpansionMod.Content.Particles;
@@ -41,7 +42,7 @@ public sealed class EffigyNPC : ModNPC {
             PortraitPositionYOverride = 90f
         };
         NPCID.Sets.NPCBestiaryDrawOffset.Add(NPC.type, drawModifier);
-        Main.npcFrameCount[Type] = 21;
+        Main.npcFrameCount[Type] = 23;
         base.SetStaticDefaults();
         NPCID.Sets.NeedsExpertScaling[Type] = true;
     }
@@ -112,6 +113,26 @@ public sealed class EffigyNPC : ModNPC {
         int burstCount = 8;
         int burstEnd = burstStart + (shotInterval * burstCount);
 
+        if(Main.rand.NextBool(60)) {
+            var particle = SmokeParticle.Pool.RequestParticle();
+
+            Vector2 randomVelocity = new Vector2(
+                Main.rand.NextFloat(-1.5f, 1.5f),
+                Main.rand.NextFloat(-2f, -0.5f)
+            );
+
+            Color smokeColor = Color.Lerp(Color.DarkGray, Color.DarkGray, Main.rand.NextFloat());
+            float scale = Main.rand.NextFloat(0.1f, 1.2f);
+            int lifetime = Main.rand.Next(40, 90);
+
+            particle.Spawn(NPC.Center + Main.rand.NextVector2Circular(15, 45), randomVelocity, smokeColor, scale, lifetime);
+            var ember = GlowEmberParticle.NewParticle(NPC.Bottom + Main.rand.NextVector2Circular(11, 11), Main.rand.NextVector2Circular(11, 11), Main.rand.NextFloat(0.5f, 1f), glowColor with { A = 0 }, Color.White with { A = 0 });
+            ember.Randomness *= 2f;
+            ember.LossPerSecond *= 2f;
+            ParticleEngine.PARTICLES.Add(ember);
+        }
+
+
         if(NPC.ai[0] >= burstStart && NPC.ai[0] < burstEnd && (NPC.ai[0] - burstStart) % shotInterval == 0 && !dead) {
             if(Main.netMode != NetmodeID.MultiplayerClient) {
                 var position = NPC.Center;
@@ -130,7 +151,7 @@ public sealed class EffigyNPC : ModNPC {
                     16,
                     0.3f
                 );
-                squashStretch = new Vector2(1.15f, 0.9f);
+                squashStretch = new Vector2(1.05f, 0.96f);
 
                 SoundEngine.PlaySound(SoundID.Zombie3 with
                 {
@@ -161,7 +182,7 @@ public sealed class EffigyNPC : ModNPC {
             animCounter++;
             Lighting.AddLight(NPC.Center, glowColor.ToVector3());
             
-            if ((int)NPC.frameCounter == 6) {
+            if ((int)NPC.frameCounter == 8) {
         
                 SoundEngine.PlaySound(
                     Assets.Sounds.EffigyBurn.Asset with
@@ -173,7 +194,7 @@ public sealed class EffigyNPC : ModNPC {
                 );
             }
             
-            if ((int)NPC.frameCounter == 7) {
+            if ((int)NPC.frameCounter == 9) {
         
                 for(int i = 0; i < Main.rand.Next(10, 15); i++) {
                     var ember = GlowEmberParticle.NewParticle(NPC.Center + Main.rand.NextVector2Circular(11, 11), Main.rand.NextVector2Circular(11, 11), Main.rand.NextFloat(0.5f, 1f), glowColor with { A = 0 }, Color.White with { A = 0 });
@@ -183,7 +204,7 @@ public sealed class EffigyNPC : ModNPC {
                 }
             }
 
-            if ((int)NPC.frameCounter is 16 or 18) {
+            if ((int)NPC.frameCounter is 18 or 19) {
                 var particle = SmokeParticle.Pool.RequestParticle();
 
                 Vector2 randomVelocity = new Vector2(
@@ -249,7 +270,7 @@ public sealed class EffigyNPC : ModNPC {
     }
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor) {
         if(NPC.IsABestiaryIconDummy) {
-            return true;
+            drawColor = Color.White;
         }
             
         var texture = TextureAssets.Npc[Type].Value;
@@ -257,14 +278,26 @@ public sealed class EffigyNPC : ModNPC {
         var shader = Assets.Shaders.Pixel.EffigyDecay.CreateDecayPass();
 
         float fadeProgress = 0f;
-        if (dead && (int)NPC.frameCounter >= 11) {
+        if (dead && (int)NPC.frameCounter >= 13) {
             fadeProgress = MathHelper.Clamp((deadTimer - 65f) / (DEATH_TIME - 65f), 0f, 1f);
         }
+
 
         var frameUvStart = new Vector2(0f, (float)NPC.frame.Y / texture.Height);
         var frameUvSize = new Vector2((float)NPC.frame.Width / texture.Width, (float)NPC.frame.Height / texture.Height);
         var drawPosition = new Vector2(NPC.Center.X, NPC.position.Y + NPC.height) - screenPos - new Vector2(0, -44);
 
+        SpriteEffects effects;
+        if(NPC.position.X > Target.position.X  || dead && (int)NPC.frameCounter >= 12) {
+            effects = SpriteEffects.None;
+        }
+        else {
+            effects = SpriteEffects.FlipHorizontally;
+            drawPosition += new Vector2(-2, 0 );
+        }
+
+        
+        var Lookatplayer = (Target.Center - NPC.Center).SafeNormalize(Vector2.Zero) * Math.Min((Target.Center - NPC.Center).Length(), 4f);
         shader.Parameters.fadeProgress = fadeProgress;
         shader.Parameters.sampleColor = drawColor.ToVector4();
         shader.Parameters.frameUVStart = frameUvStart;
@@ -287,37 +320,61 @@ public sealed class EffigyNPC : ModNPC {
         {
             shader.Apply();
     
-            spriteBatch.Draw(new DrawParameters(texture)
+            spriteBatch.Draw(new DrawParameters(Assets.Images.Corruption.NPCs.Effigy.EffigyNPC.Asset)
             {
-                Position = drawPosition,
+                Position = drawPosition + new Vector2((MathF.Sin(Main.GameUpdateCount * 0.02f) * 4f), 0) + Lookatplayer,
                 Source = NPC.frame,
                 Color = drawColor,
                 Origin = new Vector2(NPC.frame.Width / 2f, NPC.frame.Height),
                 Scale = NPC.scale * squashStretch,
-            });   
+                Effects = effects,
+            });
+            spriteBatch.Draw(new DrawParameters(Assets.Images.Corruption.NPCs.Effigy.Thorns.Asset)
+            {
+                Position = drawPosition + new Vector2(squashStretch.X * 10f, squashStretch.X * 10f) - new Vector2(10, 10),
+                Source = new(0, 0,196,290),
+                Color = drawColor,
+                Origin = new Vector2(NPC.frame.Width / 2f, NPC.frame.Height),
+                Scale = Vector2.One,
+                Rotation = Angle.FromRadians((MathF.Sin(Main.GameUpdateCount * 0.02f) * 0.04f)),
+
+            });
         }
+
         spriteBatch.Restart(ss with { BlendState = BlendState.Additive });
         {
+            spriteBatch.Draw(new DrawParameters(Assets.Images.Corruption.NPCs.Effigy.Thorns_Glow.Asset)
+            {
+                Position = drawPosition + new Vector2(squashStretch.X * 5f, squashStretch.X * 5f) - new Vector2(5, 5),
+                Source = new(0, 0, 196, 290),
+                Color = Color.White * (MathF.Sin(Main.GameUpdateCount * 0.01f) * 0.9f),
+                Origin = new Vector2(NPC.frame.Width / 2f, NPC.frame.Height),
+                Scale = Vector2.One,
+                Rotation = Angle.FromRadians((MathF.Sin(Main.GameUpdateCount * 0.02f) * 0.04f)),
+
+            });
             spriteBatch.Draw(new DrawParameters(Assets.Images.Corruption.NPCs.Effigy.EffigyNPC_Glow.Asset)
             {
-                Position = drawPosition,
+                Position = drawPosition + new Vector2((MathF.Sin(Main.GameUpdateCount * 0.02f) * 4f), 0) + Lookatplayer,
                 Source = NPC.frame,
-                Color = Color.White * 0.4f,
+                Color = Color.White *(MathF.Sin(Main.GameUpdateCount * 0.01f) * 0.7f),
                 Origin = new Vector2(NPC.frame.Width / 2f, NPC.frame.Height),
                 Scale = NPC.scale * squashStretch,
+                Effects = effects,
             });   
             
             spriteBatch.Draw(new DrawParameters(Assets.Images.Corruption.NPCs.Effigy.EffigyNPC_Bloom.Asset)
             {
-                Position = drawPosition,
+                Position = drawPosition + new Vector2((MathF.Sin(Main.GameUpdateCount * 0.02f) * 4f), 0) + Lookatplayer,
                 Source = NPC.frame,
                 Color = glowColor * 0.5f,
                 Origin = new Vector2(NPC.frame.Width / 2f, NPC.frame.Height),
                 Scale = NPC.scale * squashStretch,
+                Effects = effects,
             });   
         }
         spriteBatch.Restart(ss);
-        
+
         return false;
     }
 
@@ -336,12 +393,12 @@ public sealed class EffigyNPC : ModNPC {
     public override void FindFrame(int frameHeight) {
         if(dead) {
             NPC.frameCounter += 0.16f;
-            if(NPC.frameCounter >= 20)
-                NPC.frameCounter = 20;
+            if(NPC.frameCounter >= 22)
+                NPC.frameCounter = 22;
         }
         else {
-            NPC.frameCounter += 0.17f;
-            if(NPC.frameCounter >= 4)
+            NPC.frameCounter += 0.10f;
+            if(NPC.frameCounter >= 6)
                 NPC.frameCounter = 0;
         }
 

@@ -110,6 +110,8 @@ public class MarrowLazerProjectile : ModProjectile {
                 }
             }
 
+            Main.NewText(Scale);
+            Lighting.AddLight(Projectile.position, 15 * Scale, 02 * Scale, 15 * Scale);
             Lighting.AddLight(hitPoint, lightColor.R, lightColor.G, lightColor.B);
 
             if(foundPlayerCollision) break;

@@ -3,6 +3,7 @@ using EvilExpansionMod.Common.Graphics;
 using EvilExpansionMod.Utilities;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using System;
 using System.Linq;
 using Terraria;
 using Terraria.DataStructures;
@@ -63,6 +64,9 @@ internal class CurseknightsHelmDrawLayer : PlayerDrawLayer {
                 anchor += Main.OffsetsPlayerHeadgear[drawPlayer.bodyFrame.Y / drawPlayer.bodyFrame.Height] * drawPlayer.gravDir;
 
                 const float anchorBoundsRadius = 50f;
+                var flameStrength = modPlayer.IsBuffed ? 1f : 0.75f;
+                var positions = modPlayer.FireChain.Positions;
+                int activePoints = (int)(positions.Count() * flameStrength);
 
                 var fireEffect = Assets.Shaders.Pixel.CursedSpiritFire.Asset.Value;
                 pipeline
@@ -72,13 +76,16 @@ internal class CurseknightsHelmDrawLayer : PlayerDrawLayer {
                         fireEffect,
                         ("uTime", 0.025f * Main.GameUpdateCount + drawPlayer.whoAmI * 3.432f),
                         ("uStepY", 0.085f),
-                        ("uColor1", CursedSpiritNPC.GhostColor2),
-                        ("uColor2", new Color(230, 255, 0)),
+                        ("uColor1", CursedSpiritNPC.GhostColor2 * immuneAlphaMultiplier),
+                        ("uColor2", new Color(230, 255, 0) * immuneAlphaMultiplier),
                         ("uStepColor", 0.05f),
                         ("uScale", 0.65f))
                     .DrawTrail(
-                        modPlayer.FireChain.Positions.Select(p => p - Main.screenPosition).ToArray(),
-                        static t => flameWidth * (1f - t) + 10f,
+                        modPlayer.FireChain.Positions
+                            .Take(Math.Max(2, activePoints))
+                            .Select(p => p - Main.screenPosition)
+                            .ToArray(),
+                        t => flameWidth * flameStrength * (1f - t) + 10f, // Previously, this was static... I removed it so that I could mess with the width, I hope this didn't break anything -Waff
                         _ => Color.White * immuneAlphaMultiplier,
                         fireEffect)
                     // need this so the circle doesnt jitter? assuming due to aggressive viewport crop matrix
@@ -86,27 +93,27 @@ internal class CurseknightsHelmDrawLayer : PlayerDrawLayer {
                     {
                         Texture = TextureAssets.MagicPixel.Value,
                         Position = anchor - new Vector2(anchorBoundsRadius) - Main.screenPosition,
-                        Size = new Vector2(anchorBoundsRadius * 2f),
+                        Size = new Vector2(anchorBoundsRadius * 2f) * flameStrength,
                         Color = Color.Transparent,
                     })
-                    .DrawTexture(new DrawTextureOptions
+                    .DrawTexture(new DrawTextureOptions // This is the "circle" of flame around the player's head
                     {
                         Texture = circleTexture,
                         Position = anchor - Main.screenPosition,
-                        Color = CursedSpiritNPC.GhostColor2 * immuneAlphaMultiplier,
+                        Color = CursedSpiritNPC.GhostColor2 * immuneAlphaMultiplier * 1f,
                         Origin = 16f * Vector2.One,
-                        Scale = Vector2.One * 0.70f,
+                        Scale = Vector2.One * 0.70f * flameStrength,
                     })
-                    .ApplyOutline(CursedSpiritNPC.GhostColor1 * 0.5f)
-                    .DrawTexture(new DrawTextureOptions
+                    .ApplyOutline(CursedSpiritNPC.GhostColor1 * immuneAlphaMultiplier * 0.5f)
+                    .DrawTexture(new DrawTextureOptions // This is the glow
                     {
                         Texture = glowTexture,
                         Position = anchor - Main.screenPosition,
-                        Color = CursedSpiritNPC.GhostColor1 * 0.45f * immuneAlphaMultiplier,
+                        Color = CursedSpiritNPC.GhostColor1 * 0.45f * immuneAlphaMultiplier * 0.6f,
                         Origin = glowTexture.Size() / 2f,
-                        Scale = Vector2.One * 0.15f,
+                        Scale = Vector2.One * 0.13f * flameStrength,
                     })
-                    .ApplyBloom(0.1f);
+                    .ApplyBloom(0.1f * flameStrength);
             }
         }
 

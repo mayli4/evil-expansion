@@ -74,10 +74,9 @@ public sealed class DevilOWarStingerProjectile : ModProjectile {
 
             _stingerDuration++;
 
-            TargetPlayer.AddBuff(BuffID.Slow, 60);
             if(Main.expertMode) {
-                TargetPlayer.AddBuff(BuffID.Weak, 60);
-                TargetPlayer.AddBuff(BuffID.Silenced, 60);
+                TargetPlayer.AddBuff(BuffID.Silenced, 30);
+                TargetPlayer.AddBuff(BuffID.Weak, 30);
             }
 
             _healthDrainTimer++;

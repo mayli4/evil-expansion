@@ -82,7 +82,14 @@ public sealed class EffigyNPC : ModNPC {
     }
 
     public override float SpawnChance(NPCSpawnInfo spawnInfo) {
-        return spawnInfo.Player.InModBiome<UnderworldCorruptionBiome>() ? 0.1f : 0f;
+        if(!spawnInfo.Player.InModBiome<UnderworldCorruptionBiome>()) return 0f;
+
+        // Lowered chance in ruined structures
+        Tile spawnTile = Framing.GetTileSafely(spawnInfo.SpawnTileX, spawnInfo.SpawnTileY + 1);
+        if(spawnTile.WallType == WallID.ObsidianBrickUnsafe || spawnTile.WallType == WallID.HellstoneBrickUnsafe)
+            return 0.01f;
+
+        return 0.15f;
     }
     
     public override void SetBestiary(BestiaryDatabase database, BestiaryEntry bestiaryEntry) {
@@ -156,7 +163,7 @@ public sealed class EffigyNPC : ModNPC {
                 SoundEngine.PlaySound(SoundID.Zombie3 with
                 {
                     Pitch = 1.5f + Main.rand.NextFloatDirection() * 0.3f,
-                    Volume = 0.4f,
+                    Volume = 0.35f,
                     MaxInstances = 50,
                     SoundLimitBehavior = SoundLimitBehavior.ReplaceOldest
                 },
@@ -165,7 +172,7 @@ public sealed class EffigyNPC : ModNPC {
                 SoundEngine.PlaySound(SoundID.DD2_BetsyFireballShot with
                 {
                     Pitch = 1f + Main.rand.NextFloatDirection() * 0.5f,
-                    Volume = 0.6f
+                    Volume = 0.4f
                 },
                 NPC.Center);
             }
@@ -183,15 +190,17 @@ public sealed class EffigyNPC : ModNPC {
             Lighting.AddLight(NPC.Center, glowColor.ToVector3());
             
             if ((int)NPC.frameCounter == 8) {
-        
-                SoundEngine.PlaySound(
-                    Assets.Sounds.EffigyBurn.Asset with
-                    {
-                        PitchVariance = 0.3f,
-                        Volume = 2f
-                    }, 
-                    NPC.Center
-                );
+                for(int i = 0; i < 2; i++) {
+                    SoundEngine.PlaySound(
+                        Assets.Sounds.EffigyBurn.Asset with
+                        {
+                            PitchVariance = 0.3f,
+                            Volume = 1.1f,
+                            MaxInstances = 50,
+                        },
+                        NPC.Center
+                    );
+                }
             }
             
             if ((int)NPC.frameCounter == 9) {
@@ -246,8 +255,26 @@ public sealed class EffigyNPC : ModNPC {
 
             squashStretch = new Vector2(0.75f, 1.35f);
 
-            for(int i = 0; i < Main.rand.Next(10, 15); i++) {
-                var ember = GlowEmberParticle.NewParticle(NPC.Center + Main.rand.NextVector2Circular(11, 11), Main.rand.NextVector2Circular(11, 11), Main.rand.NextFloat(0.5f, 1f), glowColor with { A = 0 }, Color.White with { A = 0 });
+            SoundEngine.PlaySound(SoundID.Item74 with
+            {
+                Pitch = 1.2f + Main.rand.NextFloatDirection() * 0.3f,
+                Volume = 1.2f,
+                MaxInstances = 50,
+                SoundLimitBehavior = SoundLimitBehavior.ReplaceOldest
+            },
+                NPC.Center);
+
+            SoundEngine.PlaySound(SoundID.Zombie4 with
+            {
+                Pitch = 1.8f + Main.rand.NextFloatDirection() * 0.3f,
+                Volume = 0.4f,
+                MaxInstances = 50,
+                SoundLimitBehavior = SoundLimitBehavior.ReplaceOldest
+            },
+                NPC.Center);
+
+            for(int i = 0; i < Main.rand.Next(15, 20); i++) {
+                var ember = GlowEmberParticle.NewParticle(NPC.Center + Main.rand.NextVector2Circular(11, 21), Main.rand.NextVector2Circular(5, 11), Main.rand.NextFloat(0.5f, 1f), glowColor with { A = 0 }, Color.White with { A = 0 });
                 ember.Randomness *= 2f;
                 ember.LossPerSecond *= 2f;
                 ParticleEngine.PARTICLES.Add(ember);
@@ -335,7 +362,7 @@ public sealed class EffigyNPC : ModNPC {
                 Source = new(0, 0,196,290),
                 Color = drawColor,
                 Origin = new Vector2(NPC.frame.Width / 2f, NPC.frame.Height),
-                Scale = Vector2.One,
+                Scale = Vector2.One * 0.65f + Vector2.One * (squashStretch) * 0.35f,
                 Rotation = Angle.FromRadians((MathF.Sin(Main.GameUpdateCount * 0.02f) * 0.04f)),
 
             });
@@ -343,16 +370,18 @@ public sealed class EffigyNPC : ModNPC {
 
         spriteBatch.Restart(ss with { BlendState = BlendState.Additive });
         {
-            spriteBatch.Draw(new DrawParameters(Assets.Images.Corruption.NPCs.Effigy.Thorns_Glow.Asset)
-            {
-                Position = drawPosition + new Vector2(squashStretch.X * 5f, squashStretch.X * 5f) - new Vector2(5, 5),
-                Source = new(0, 0, 196, 290),
-                Color = Color.White * (MathF.Sin(Main.GameUpdateCount * 0.01f) * 0.9f),
-                Origin = new Vector2(NPC.frame.Width / 2f, NPC.frame.Height),
-                Scale = Vector2.One,
-                Rotation = Angle.FromRadians((MathF.Sin(Main.GameUpdateCount * 0.02f) * 0.04f)),
+            if(!dead) { // Counteracts some visual bugs
+                spriteBatch.Draw(new DrawParameters(Assets.Images.Corruption.NPCs.Effigy.Thorns_Glow.Asset)
+                {
+                    Position = drawPosition + new Vector2(squashStretch.X * 5f, squashStretch.X * 5f) - new Vector2(5, 5),
+                    Source = new(0, 0, 196, 290),
+                    Color = Color.White * (MathF.Sin(Main.GameUpdateCount * 0.01f) * 0.9f),
+                    Origin = new Vector2(NPC.frame.Width / 2f, NPC.frame.Height),
+                    Scale = Vector2.One * 0.65f + Vector2.One * (squashStretch) * 0.35f,
+                    Rotation = Angle.FromRadians((MathF.Sin(Main.GameUpdateCount * 0.02f) * 0.04f)),
 
-            });
+                });
+            }
             spriteBatch.Draw(new DrawParameters(Assets.Images.Corruption.NPCs.Effigy.EffigyNPC_Glow.Asset)
             {
                 Position = drawPosition + new Vector2((MathF.Sin(Main.GameUpdateCount * 0.02f) * 4f), 0) + Lookatplayer,

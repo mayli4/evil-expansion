@@ -100,7 +100,14 @@ public class TerrorBatNPC : ModNPC {
     }
 
     public override float SpawnChance(NPCSpawnInfo spawnInfo) {
-        return spawnInfo.Player.InModBiome<UnderworldCorruptionBiome>() ? 0.20f : 0;
+        if (!spawnInfo.Player.InModBiome<UnderworldCorruptionBiome>()) return 0f;
+
+        // Lowered chance in ruined structures
+        Tile spawnTile = Framing.GetTileSafely(spawnInfo.SpawnTileX, spawnInfo.SpawnTileY + 1);
+        if(spawnTile.WallType == WallID.ObsidianBrickUnsafe || spawnTile.WallType == WallID.HellstoneBrickUnsafe)
+            return 0.01f;
+
+        return 0.25f;
     }
     public override void ModifyNPCLoot(NPCLoot npcLoot) {
         npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<ImputedFlameItem>(), 3, 1, 3));

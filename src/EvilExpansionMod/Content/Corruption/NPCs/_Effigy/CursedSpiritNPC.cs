@@ -409,7 +409,7 @@ public sealed class CursedSpiritNPC : ModNPC {
                 NPC.velocity *= 0.98f;
 
                 if(Timer == 10) {
-                    SoundEngine.PlaySound(SoundID.DD2_BetsyFlameBreath with { Pitch = Main.rand.NextFloat(-1f, -0.5f), Volume = 0.2f }, NPC.Center);
+                    SoundEngine.PlaySound(SoundID.DD2_BetsyFlameBreath with { Pitch = Main.rand.NextFloat(-1f, -0.5f), Volume = 0.4f }, NPC.Center);
                 }
 
                 Dust.NewDust(
@@ -435,6 +435,22 @@ public sealed class CursedSpiritNPC : ModNPC {
                 particle.Spawn(NPC.Center + Main.rand.NextVector2Circular(15, 45), randomVelocity, smokeColor, scale, lifetime);
 
                 if(Timer > 60 * 1.5f && Main.netMode != NetmodeID.MultiplayerClient) {
+
+                    float difficultyScaler = Main.expertMode ? (Main.masterMode ? 3f : 2f) : 1f;
+                    Projectile.NewProjectile(
+                        NPC.GetSource_FromAI(),
+                        NPC.Center,
+                        new Microsoft.Xna.Framework.Vector2(0f, 0f),
+                        ModContent.ProjectileType<SpiritContactExplosion>(),
+                        (int)(NPC.damage * 0.5 / DifficultyScaler),
+                        //For the projectile damage, I have no idea why it deals double the value of the damage given by the above equation! Compensate in equation
+                        0.5f,
+                        Main.myPlayer,
+                        ai0: 1,
+                        ai1: 0
+                        );
+                    SoundEngine.PlaySound(SoundID.DD2_ExplosiveTrapExplode with { Volume = 1f }, NPC.Center);
+
                     _data.Ram.DashDirection = directionToTarget;
                     if(Main.expertMode) {
                         NPC.velocity = _data.Ram.DashDirection * 42f;
@@ -442,20 +458,6 @@ public sealed class CursedSpiritNPC : ModNPC {
                     else {
                         NPC.velocity = _data.Ram.DashDirection * 30f;
                     }
-                    float difficultyScaler = Main.expertMode ? (Main.masterMode ? 3f : 2f) : 1f;
-                    Projectile.NewProjectile(
-                        NPC.GetSource_FromAI(),
-                        NPC.Center,
-                        new Microsoft.Xna.Framework.Vector2(0f, 0f),
-                        ModContent.ProjectileType<SpiritContactExplosion>(),
-                        (int)(NPC.damage / difficultyScaler),
-                        //For the projectile damage, I have no idea why it deals double the value of the damage given by the above equation! Compensate in equation
-                        0.5f,
-                        Main.myPlayer,
-                        ai0: 1,
-                        ai1: 1
-                        );
-                    SoundEngine.PlaySound(SoundID.DD2_ExplosiveTrapExplode with { Volume = 1f }, NPC.Center);
 
                     NPC.width = 28;
                     NPC.height = 28;
@@ -481,8 +483,7 @@ public sealed class CursedSpiritNPC : ModNPC {
                     NPC.position.Y -= (10) / 2f;
                     SetState(RamState.FlyAround);
                 }
-                NPC.width = 30;
-                NPC.height = 30;
+
                 break;
             case RamState.Concussion:
                 NPC.rotation += 1.2f / (Timer * 0.1f + 1f);

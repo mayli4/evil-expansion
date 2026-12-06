@@ -105,7 +105,7 @@ public class SpiritFireball : ModProjectile {
         var blinker = (MathF.Sin(0.1f * Main.GameUpdateCount + 23.2f * Projectile.whoAmI) +
             MathF.Cos(0.06f * Main.GameUpdateCount) + 2f) / 4f;
         var bigGlowColor = CursedSpiritNPC.GhostColor2 * (0.25f + 0.25f * blinker);
-        var smallGlowColor = CursedSpiritNPC.GhostColor1;
+        var smallGlowColor = new Color(255, 255, 0);
 
         var snapshot = Main.spriteBatch.CaptureEndBegin(new() { BlendState = BlendState.Additive });
         Main.spriteBatch.Draw(
@@ -129,14 +129,14 @@ public class SpiritFireball : ModProjectile {
                 trailEffect,
                 ("uTime", 0.025f * Main.GameUpdateCount + Projectile.whoAmI * 34.432f),
                 ("uStepY", 0.25f),
-                ("uColor1", GhostColor1),
-                ("uColor2", GhostColor2),
+                ("uColor1", CursedSpiritNPC.GhostColor2),
+                ("uColor2", new Color(255, 255, 0)),
                 ("uStepColor", 0.05f),
                 ("uScale", 0.25f))
             .DrawTrail(
                 _trailPositions,
                 static _ => 18f,
-                static t => Color.Lerp(CursedSpiritNPC.GhostColor1, CursedSpiritNPC.GhostColor2, t + 0.7f),
+                static t => Color.Lerp(CursedSpiritNPC.GhostColor1, CursedSpiritNPC.GhostColor2, t + 0.5f),
                 trailEffect
             )
             .DrawTexture(new()
@@ -147,7 +147,7 @@ public class SpiritFireball : ModProjectile {
                 Origin = 16f * Vector2.One,
                 Scale = Vector2.One * 0.3f,
             })
-            .ApplyOutline(CursedSpiritNPC.GhostColor1)
+            //.ApplyOutline(CursedSpiritNPC.GhostColor1)
             .ApplyOutline(CursedSpiritNPC.GhostColor1 * 0.7f)
             .End();
 

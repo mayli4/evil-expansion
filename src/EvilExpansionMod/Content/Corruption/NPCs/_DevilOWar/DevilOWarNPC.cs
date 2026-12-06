@@ -117,7 +117,7 @@ public sealed class DevilOWarNPC : ModNPC {
     }
 
     public override float SpawnChance(NPCSpawnInfo spawnInfo) =>
-        spawnInfo.Player.InModBiome<UnderworldCorruptionBiome>() ? 0.2f : 0;
+        spawnInfo.Player.InModBiome<UnderworldCorruptionBiome>() ? 0.175f : 0;
 
     public override void ModifyNPCLoot(NPCLoot npcLoot) {
         npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<RawShadowScalesItem>(), 2, 1, 3));

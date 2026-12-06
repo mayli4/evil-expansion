@@ -76,6 +76,8 @@ public class PlanetoidProjectile : ModProjectile {
         _rot = Main.rand.NextFloat(-0.02f, 0.02f) * 1.5f;
         State = 0f;
         HasHitGround = 0f;
+
+        GROWTH_TIME /= ((Main.player[Projectile.owner].GetAttackSpeed(DamageClass.Magic)) + (Main.player[Projectile.owner].GetAttackSpeed(DamageClass.Generic)) - 1);
     }
 
     public override void AI() {
@@ -95,9 +97,10 @@ public class PlanetoidProjectile : ModProjectile {
 
                 Projectile.damage *= 3;
 
-                Projectile.timeLeft = (int)( 60 * 10 * (GrowthTimer / GROWTH_TIME) ); // Not sure if this amounts to anything... smaller planetoids have a hard upper limit to how long they can roll for
+                Projectile.timeLeft = (int)( 60 * 15 * (GrowthTimer / GROWTH_TIME) ); // Smaller planetoids have a hard upper limit to how long they can roll for
 
                 if(Projectile.velocity.Y < -0.5f) Projectile.velocity.Y += -5f;
+
                 return;
             }
             else {
@@ -137,21 +140,23 @@ public class PlanetoidProjectile : ModProjectile {
         }
         else if(State == 1f) { // Dropped state
             //postDeathTimer = 1;
+            Main.NewText("Projectile.timeLeft" + Projectile.timeLeft, Microsoft.Xna.Framework.Color.White);
             Projectile.velocity.Y += 0.35f;
             if(Projectile.velocity.Y > 30f * (1 - Projectile.scale / 4) ) Projectile.velocity.Y = 30f * (1 - Projectile.scale / 4);
 
             if(HasHitGround == 1f) {
                 Projectile.velocity.X *= 0.98f;
 
-                if(Math.Abs(Projectile.velocity.X) < 0.3f) {
-                    Projectile.velocity.X = 0f;
-                    Projectile.Kill();
-                }
+                //if(Math.Abs(Projectile.velocity.X) < 0.3f) {
+                //    Projectile.velocity.X = 0f;
+                //    Projectile.Kill();
+                //}
             }
 
             Projectile.rotation += Projectile.velocity.X * 0.05f;
 
-            if(PlayerInput.Triggers.JustPressed.MouseLeft) Projectile.Kill();
+            //if(PlayerInput.Triggers.JustPressed.MouseLeft && player.HeldItem.type == ModContent.ItemType<PlanetoidSpawnerItem>()) Projectile.Kill();
+            if(player.channel) Projectile.Kill();
         }
         else if(State == 2f) { // Pre-explosion state
             //postDeathTimer = 1;
@@ -288,7 +293,6 @@ public class PlanetoidProjectile : ModProjectile {
                     Dust.NewDustPerfect(dustPos, DustID.Dirt);
                 }
                 HasHitGround = 1f;
-                Projectile.timeLeft = Math.Min(Projectile.timeLeft, 60 * 5);
             }
             else if(HasHitGround == 1f) {
                 if(Projectile.velocity.X != oldVelocity.X) {

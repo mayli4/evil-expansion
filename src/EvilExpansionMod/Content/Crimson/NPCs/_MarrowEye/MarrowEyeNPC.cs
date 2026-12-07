@@ -48,16 +48,6 @@ public class MarrowEyeNPC : ModNPC {
     int _chain0;
     int _chain1;
     int _chain2 = -1;
-    public override void SetStaticDefaults() {
-        var drawModifier = new NPCID.Sets.NPCBestiaryDrawModifiers()
-        {
-            CustomTexturePath = Assets.Images.Crimson.NPCs.MarrowEye.MarrowEye_Bestiary.KEY, //Custom texture for the Bestiary
-            Position = new Vector2(0f, 0f),
-            PortraitPositionXOverride = 0f,
-            PortraitPositionYOverride = 2f
-        };
-        NPCID.Sets.NPCBestiaryDrawOffset.Add(NPC.type, drawModifier);
-    }
     public override void SetDefaults() {
         NPC.width = 50;
         NPC.height = 50;
@@ -353,6 +343,13 @@ public class MarrowEyeNPC : ModNPC {
 
         var position = NPC.Center + new Vector2(-4f, -38f);
         var origin = new Vector2(34, 8);
+
+
+        if(NPC.IsABestiaryIconDummy) {
+            _lookDirection = (Main.MouseScreen - NPC.Center).SafeNormalize(Vector2.Zero) * Math.Min((Main.MouseScreen - NPC.Center).Length(), 0.5f);
+            NPC.rotation = MathF.Sin(Main.GameUpdateCount * 0.025f + NPC.whoAmI * 574f) * 0.06f;
+            NPC.frameCounter = 2;
+        }
 
         spriteBatch.Draw(
             whitesTexture,

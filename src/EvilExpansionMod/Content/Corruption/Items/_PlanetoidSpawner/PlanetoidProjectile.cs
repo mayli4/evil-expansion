@@ -97,7 +97,7 @@ public class PlanetoidProjectile : ModProjectile {
 
                 Projectile.damage *= 3;
 
-                Projectile.timeLeft = (int)( 60 * 15 * (GrowthTimer / GROWTH_TIME) ); // Smaller planetoids have a hard upper limit to how long they can roll for
+                Projectile.timeLeft = (int)( 60 * 10 * (GrowthTimer / GROWTH_TIME) ); // Smaller planetoids have a hard upper limit to how long they can roll for
 
                 if(Projectile.velocity.Y < -0.5f) Projectile.velocity.Y += -5f;
 
@@ -140,7 +140,7 @@ public class PlanetoidProjectile : ModProjectile {
         }
         else if(State == 1f) { // Dropped state
             //postDeathTimer = 1;
-            Main.NewText("Projectile.timeLeft" + Projectile.timeLeft, Microsoft.Xna.Framework.Color.White);
+            //Main.NewText("Projectile.timeLeft" + Projectile.timeLeft, Microsoft.Xna.Framework.Color.White);
             Projectile.velocity.Y += 0.35f;
             if(Projectile.velocity.Y > 30f * (1 - Projectile.scale / 4) ) Projectile.velocity.Y = 30f * (1 - Projectile.scale / 4);
 

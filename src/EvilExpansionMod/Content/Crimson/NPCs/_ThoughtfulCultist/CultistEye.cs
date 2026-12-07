@@ -43,7 +43,7 @@ public class CultistEye : ModNPC {
         NPC.noGravity = true;
         NPC.knockBackResist = 2f;
         NPC.friendly = false;
-        NPC.damage = 45;
+        NPC.damage = 52;
         if(!NPC.IsABestiaryIconDummy) NPC.alpha = 255;
         NPC.HitSound = SoundID.NPCHit1;
 
@@ -205,9 +205,23 @@ public class CultistEye : ModNPC {
     }
     public override void HitEffect(NPC.HitInfo hit) {
         if(DashTimer != 0) {
+            NPC.velocity.X *= 0.2f;
+            NPC.velocity.Y *= 0.2f;
+            NPC.velocity -= NPC.Center.DirectionTo(Main.player[NPC.target].Center) * 25f; // Parry
             DashTimer = 0;
-            NPC.velocity -= NPC.Center.DirectionTo(Main.player[NPC.target].Center) * 2f;
-            SoundEngine.PlaySound(SoundID.NPCHit13 with { Volume = 1f } with { PitchRange = (-0.5f, 0f) });
+            SoundEngine.PlaySound(SoundID.Item150 with { Volume = 0.4f } with { PitchRange = (-1f, -0.5f) });
+            for(int i = 0; i < 30; i++) {
+                Dust.NewDust(
+                    NPC.position,
+                    NPC.width,
+                    NPC.height,
+                    DustID.Shadowflame,
+                    Main.rand.NextFloat(-3.5f, 3.5f), Main.rand.NextFloat(-3.5f, 3.5f),
+                    100,
+                    default,
+                    Main.rand.NextFloat(0.5f, 1.5f)
+                );
+            }
         }
 
         if(Main.netMode == NetmodeID.Server || NPC.life > 0) return;
@@ -262,6 +276,8 @@ public class CultistEye : ModNPC {
         }
         return false;
     }
+
+    int eyeSwapTimer;
     public override void FindFrame(int frameHeight) {
         if(EyeAltCostume) {
             NPC.frame = new(42, (int)NPC.frameCounter * frameHeight, 40, frameHeight);
@@ -270,6 +286,19 @@ public class CultistEye : ModNPC {
         else {
             NPC.frame = new(0, (int)NPC.frameCounter * frameHeight, 40, frameHeight);
             NPC.frameCounter = (NPC.frameCounter + 0.2f) % 3;
+        }
+
+        if(NPC.IsABestiaryIconDummy) {
+            if(eyeSwapTimer <= 0) {
+                if(EyeAltCostume) {
+                    EyeAltCostume = false;
+                }
+                else {
+                    EyeAltCostume = true;
+                }
+                eyeSwapTimer = 60;
+            }
+            eyeSwapTimer--;
         }
     }
 }

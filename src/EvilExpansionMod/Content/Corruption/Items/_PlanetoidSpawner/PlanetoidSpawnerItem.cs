@@ -32,7 +32,7 @@ public class PlanetoidSpawnerItem : ModItem {
 
         Item.shoot = ModContent.ProjectileType<PlanetoidProjectile>();
         Item.shootSpeed = 1f;
-        Item.mana = 20;
+        Item.mana = 35;
         Item.value = Item.sellPrice(gold: 5);
         Item.rare = ItemRarityID.LightPurple;
         Item.autoReuse = false;
@@ -52,8 +52,9 @@ public class PlanetoidSpawnerItem : ModItem {
             .Register();
     }
     public override bool CanUseItem(Player player) {
-        return player.ownedProjectileCounts[ModContent.ProjectileType<PlanetoidProjectile>()] < 1
-               && player.ownedProjectileCounts[ModContent.ProjectileType<PlanetoidLauncherHeldProjectile>()] < 1;
+        //return player.ownedProjectileCounts[ModContent.ProjectileType<PlanetoidProjectile>()] < 1
+        //       && player.ownedProjectileCounts[ModContent.ProjectileType<PlanetoidLauncherHeldProjectile>()] < 1;
+        return true;
     }
 
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type,

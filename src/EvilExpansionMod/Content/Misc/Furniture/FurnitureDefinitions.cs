@@ -835,9 +835,10 @@ case 34:
 public abstract class ChandelierTile : FurnitureTile
 {
     public override int VanillaTileType => TileID.Chandeliers;
-
-    public virtual Asset<Texture2D> FlameTexture => ModContent.Request<Texture2D>(Texture + "_Glow");
-
+    private Asset<Texture2D> FlameTexture;
+    public override void Load() {
+    FlameTexture = ModContent.Request<Texture2D>($"{Texture}_Glow");
+    }
     public override void SetStaticDefaults()
     {
         base.SetStaticDefaults();
@@ -847,6 +848,7 @@ public abstract class ChandelierTile : FurnitureTile
         Main.tileFrameImportant[Type] = true;
         Main.tileLavaDeath[Type] = true;
         TileID.Sets.IsAMechanism[Type] = true;
+        TileID.Sets.MultiTileSway[Type] = true;
         AddToArray(ref TileID.Sets.RoomNeeds.CountsAsTorch);
 #endregion
 
@@ -862,6 +864,13 @@ public abstract class ChandelierTile : FurnitureTile
         TileObjectData.newTile.DrawYOffset = -2;
         TileObjectData.addTile(Type);
 #endregion
+    }
+
+
+    public override void SetDrawPositions(int i, int j, ref int width, ref int offsetY, ref int height, ref short tileFrameX, ref short tileFrameY) {
+        // Due to MultiTileVine rendering the tile 2 pixels higher than expected for modded tiles using TileObjectData.DrawYOffset, we need to add 2 to fix the math for correct drawing
+        offsetY += 2;
+        return;
     }
     public override void HitWire(int i, int j)
     {
@@ -897,33 +906,40 @@ public abstract class ChandelierTile : FurnitureTile
         }
         return;
     }
-    
-    public override void PostDraw(int i, int j, SpriteBatch spriteBatch) {
-        
-        var tile = Main.tile[i, j];
 
-        if(!TileDrawing.IsVisible(tile)) {
-            return;
+    public override bool PreDraw(int i, int j, SpriteBatch spriteBatch) {
+        Tile tile = Main.tile[i, j];
+
+        if(TileObjectData.IsTopLeft(tile)) {
+            // Makes this tile sway in the wind and with player interaction when used with TileID.Sets.MultiTileSway
+            Main.instance.TilesRenderer.AddSpecialPoint(i, j, TileDrawing.TileCounterType.MultiTileVine);
         }
 
-        Vector2 zero = Main.drawToScreen ? Vector2.Zero : new Vector2(Main.offScreenRange);
+        // We must return false here to prevent the normal tile drawing code from drawing the default static tile. Without this a duplicate tile will be drawn.
+        return false;
+    }
 
-        ulong randSeed = Main.TileFrameSeed ^ (ulong)((long)j << 32 | (long)(uint)i); // Don't remove any casts. ok buddy
-        Color color = new Color(100, 100, 100, 0);
-        int width = 20;
-        int height = 20;
-        int frameX = tile.TileFrameX;
-        int frameY = tile.TileFrameY;
-        int style = TileObjectData.GetTileStyle(Main.tile[i, j]);
+    public override void AdjustMultiTileVineParameters(int i, int j, ref float? overrideWindCycle, ref float windPushPowerX, ref float windPushPowerY, ref bool dontRotateTopTiles, ref float totalWindMultiplier, ref Texture2D glowTexture, ref Color glowColor) {
+        // Vanilla chandeliers all share these parameters.
+        overrideWindCycle = 1f;
+        windPushPowerY = 0;
+        }
 
-        for(int k = 0; k < 7; k++) {
-            float xx = Utils.RandomInt(ref randSeed, -10, 11) * 0.15f;
-            float yy = Utils.RandomInt(ref randSeed, -10, 1) * 0.35f;
+    public override void GetTileFlameData(int i, int j, ref TileDrawing.TileFlameData tileFlameData) {
+        ulong flameSeed = Main.TileFrameSeed ^ (ulong)(((long)i << 32) | (uint)j);
 
-            spriteBatch.Draw(FlameTexture.Value, new Vector2(i * 16 - (int)Main.screenPosition.X + xx, j * 16 - (int)Main.screenPosition.Y + yy) + zero, new Rectangle(frameX, frameY, width, height), color, 0f, default, 1f, SpriteEffects.None, 0f);
+        tileFlameData.flameTexture = FlameTexture.Value;
+        tileFlameData.flameSeed = flameSeed;
+                tileFlameData.flameCount = 7;
+                tileFlameData.flameColor = new Color(100, 100, 100, 0);
+                tileFlameData.flameRangeXMin = -10;
+                tileFlameData.flameRangeXMax = 11;
+                tileFlameData.flameRangeYMin = -10;
+                tileFlameData.flameRangeYMax = 1;
+                tileFlameData.flameRangeMultX = 0.15f;
+                tileFlameData.flameRangeMultY = 0.35f;
         }
     }
-}
 
 public abstract class ChandelierItem<T> : FurnitureItem<T>
     where T : ModTile
@@ -1029,6 +1045,9 @@ public abstract class ChestTile<T> : ModTile where T : ModItem {
         // We override KillMultiTile to handle additional logic other than the item drop. In this case, unregistering the Chest from the world
         Chest.DestroyChest(i, j);
     }
+    public override LocalizedText DefaultContainerName(int frameX, int frameY) {
+        return ModContent.GetInstance<T>().DisplayName;
+    }
     public override bool RightClick(int i, int j) {
         Player player = Main.LocalPlayer;
         Tile tile = Main.tile[i, j];
@@ -1073,9 +1092,6 @@ public abstract class ChestTile<T> : ModTile where T : ModItem {
             int chest = Chest.FindChest(left, top);
             if(chest != -1) {
                 Main.stackSplit = 600;
-                if(Main.chest[chest].name == string.Empty) {
-                    Main.chest[chest].name = "PlaceHolderNameHereRotonPleaseFixThanks";
-                }
                 if(chest == player.chest) {
                     player.chest = -1;
                     SoundEngine.PlaySound(SoundID.MenuClose);
@@ -1453,15 +1469,13 @@ case 5193:
 // ProvideCandidate
 
 // TODO: DustType, AddMapEntry
-public abstract class DresserTile<T> : FurnitureTile
-{
+public abstract class DresserTile<T> : FurnitureTile {
     public override int VanillaTileType => TileID.Dressers;
 
-    public override void SetStaticDefaults()
-    {
+    public override void SetStaticDefaults() {
         base.SetStaticDefaults();
 
-#region Sets
+        #region Sets
         Main.tileFrameImportant[Type] = true;
         Main.tileNoAttach[Type] = true;
         Main.tileTable[Type] = true;
@@ -1475,9 +1489,9 @@ public abstract class DresserTile<T> : FurnitureTile
         TileID.Sets.IsAContainer[Type] = true;
         TileID.Sets.PreventsTileHammeringIfOnTopOfIt[Type] = true;
         TileID.Sets.DisableSmartCursor[Type] = true;
-#endregion
+        #endregion
 
-#region TileObjectData
+        #region TileObjectData
         TileObjectData.newTile.CopyFrom(TileObjectData.Style3x2);
         TileObjectData.newTile.StyleWrapLimitVisualOverride = 37;
         TileObjectData.newTile.HookCheckIfCanPlace = new PlacementHook(Chest.FindEmptyChest, -1, 0, processedCoordinates: true);
@@ -1485,7 +1499,176 @@ public abstract class DresserTile<T> : FurnitureTile
         TileObjectData.newTile.AnchorInvalidTiles = [127, 138, 664, 665, 484];
         TileObjectData.newTile.LavaDeath = false;
         TileObjectData.addTile(Type);
-#endregion
+        #endregion
+    }
+    public override LocalizedText DefaultContainerName(int frameX, int frameY) {
+        return CreateMapEntryName();
+    }
+
+    public override bool HasSmartInteract(int i, int j, SmartInteractScanSettings settings) {
+        return true;
+    }
+
+    public override void ModifySmartInteractCoords(ref int width, ref int height, ref int frameWidth, ref int frameHeight, ref int extraY) {
+        width = 3;
+        height = 1;
+        extraY = 0;
+    }
+
+    public override bool RightClick(int i, int j) {
+        Player player = Main.LocalPlayer;
+        int left = Main.tile[i, j].TileFrameX / 18;
+        left %= 3;
+        left = i - left;
+        int top = j - Main.tile[i, j].TileFrameY / 18;
+        if(Main.tile[i, j].TileFrameY == 0) {
+            Main.CancelClothesWindow(true);
+            Main.mouseRightRelease = false;
+            player.CloseSign();
+            player.SetTalkNPC(-1);
+            Main.npcChatCornerItem = 0;
+            Main.npcChatText = "";
+            if(Main.editChest) {
+                SoundEngine.PlaySound(SoundID.MenuTick);
+                Main.editChest = false;
+                Main.npcChatText = string.Empty;
+            }
+            if(player.editedChestName) {
+                NetMessage.SendData(MessageID.SyncPlayerChest, text: NetworkText.FromLiteral(Main.chest[player.chest].name), number: player.chest, number2: 1f);
+                player.editedChestName = false;
+            }
+            if(Main.netMode == NetmodeID.MultiplayerClient) {
+                if(left == player.chestX && top == player.chestY && player.chest != -1) {
+                    player.chest = -1;
+                    Recipe.FindRecipes();
+                    SoundEngine.PlaySound(SoundID.MenuClose);
+                }
+                else {
+                    NetMessage.SendData(MessageID.RequestChestOpen, number: left, number2: top);
+                    Main.stackSplit = 600;
+                }
+            }
+            else {
+                player.piggyBankProjTracker.Clear();
+                player.voidLensChest.Clear();
+                int chestIndex = Chest.FindChest(left, top);
+                if(chestIndex != -1) {
+                    Main.stackSplit = 600;
+                    if(chestIndex == player.chest) {
+                        player.chest = -1;
+                        Recipe.FindRecipes();
+                        SoundEngine.PlaySound(SoundID.MenuClose);
+                    }
+                    else if(chestIndex != player.chest && player.chest == -1) {
+                        player.OpenChest(left, top, chestIndex);
+                        SoundEngine.PlaySound(SoundID.MenuOpen);
+                    }
+                    else {
+                        player.OpenChest(left, top, chestIndex);
+                        SoundEngine.PlaySound(SoundID.MenuTick);
+                    }
+                    Recipe.FindRecipes();
+                }
+            }
+        }
+        else {
+            Main.playerInventory = false;
+            player.chest = -1;
+            Recipe.FindRecipes();
+            player.SetTalkNPC(-1);
+            Main.npcChatCornerItem = 0;
+            Main.npcChatText = "";
+            Main.interactedDresserTopLeftX = left;
+            Main.interactedDresserTopLeftY = top;
+            Main.OpenClothesWindow();
+        }
+        return true;
+    }
+
+    // This is not a hook, this is just a normal method used by the MouseOver and MouseOverFar hooks to avoid repeating code.
+    public void MouseOverNearAndFarSharedLogic(Player player, int i, int j) {
+        Tile tile = Main.tile[i, j];
+        int left = i;
+        int top = j;
+        left -= tile.TileFrameX % 54 / 18;
+        if(tile.TileFrameY % 36 != 0) {
+            top--;
+        }
+        int chestIndex = Chest.FindChest(left, top);
+        player.cursorItemIconID = -1;
+        if(chestIndex < 0) {
+            player.cursorItemIconText = Language.GetTextValue("LegacyDresserType.0");
+        }
+        else {
+            string defaultName = TileLoader.DefaultContainerName(tile.TileType, tile.TileFrameX, tile.TileFrameY); // This gets the ContainerName text for the currently selected language
+
+            if(Main.chest[chestIndex].name != "") {
+                player.cursorItemIconText = Main.chest[chestIndex].name;
+            }
+            else {
+                player.cursorItemIconText = defaultName;
+            }
+            if(player.cursorItemIconText == defaultName) {
+                int style = TileObjectData.GetTileStyle(Main.tile[i, j]);
+                player.cursorItemIconID = TileLoader.GetItemDropFromTypeAndStyle(Type, style);
+                player.cursorItemIconText = "";
+            }
+
+
+
+        }
+        player.noThrow = 2;
+        player.cursorItemIconEnabled = true;
+    }
+
+    public override void MouseOverFar(int i, int j) {
+        Player player = Main.LocalPlayer;
+        MouseOverNearAndFarSharedLogic(player, i, j);
+        if(player.cursorItemIconText == "") {
+            player.cursorItemIconEnabled = false;
+            player.cursorItemIconID = ItemID.None;
+        }
+    }
+
+    public override void MouseOver(int i, int j) {
+        Player player = Main.LocalPlayer;
+        MouseOverNearAndFarSharedLogic(player, i, j);
+        if(Main.tile[i, j].TileFrameY > 0) {
+            player.cursorItemIconID = ItemID.FamiliarShirt;
+            player.cursorItemIconText = "";
+        }
+    }
+
+    public override void NumDust(int i, int j, bool fail, ref int num) {
+        num = fail ? 1 : 3;
+    }
+
+    public override void KillMultiTile(int i, int j, int frameX, int frameY) {
+        Chest.DestroyChest(i, j);
+    }
+
+    public static string MapChestName(string name, int i, int j) {
+        int left = i;
+        int top = j;
+        Tile tile = Main.tile[i, j];
+        if(tile.TileFrameX % 36 != 0) {
+            left--;
+        }
+
+        if(tile.TileFrameY != 0) {
+            top--;
+        }
+
+        int chest = Chest.FindChest(left, top);
+        if(chest < 0) {
+            return Language.GetTextValue("LegacyDresserType.0");
+        }
+
+        if(Main.chest[chest].name == "") {
+            return name;
+        }
+
+        return name + ": " + Main.chest[chest].name;
     }
 }
 
@@ -1652,11 +1835,13 @@ case 660:
 */
 
 // TODO: DustType, AddMapEntry
-public abstract class LanternTile : FurnitureTile {
+public abstract class LanternTile : FurnitureTile { //im so fuckinnggggg full of examplemod
     public override int VanillaTileType => TileID.HangingLanterns;
 
-    public virtual Asset<Texture2D> FlameTexture => ModContent.Request<Texture2D>(Texture + "_Glow");
-
+    private Asset<Texture2D> FlameTexture;
+    public override void Load() {
+        FlameTexture = ModContent.Request<Texture2D>($"{Texture}_Glow");
+    }
     public override void SetStaticDefaults() {
         base.SetStaticDefaults();
 
@@ -1667,6 +1852,7 @@ public abstract class LanternTile : FurnitureTile {
         Main.tileLavaDeath[Type] = true;
 
         #region Sets
+        TileID.Sets.MultiTileSway[Type] = true;
         TileID.Sets.IsAMechanism[Type] = true;
         AddToArray(ref TileID.Sets.RoomNeeds.CountsAsTorch);
         #endregion
@@ -1680,6 +1866,11 @@ public abstract class LanternTile : FurnitureTile {
         TileObjectData.addAlternate(0);
         TileObjectData.addTile(Type);
         #endregion
+    }
+    public override void SetDrawPositions(int i, int j, ref int width, ref int offsetY, ref int height, ref short tileFrameX, ref short tileFrameY) {
+        // Due to MultiTileVine rendering the tile 2 pixels higher than expected for modded tiles using TileObjectData.DrawYOffset, we need to add 2 to fix the math for correct drawing
+        offsetY += 2;
+        return;
     }
     public override void HitWire(int i, int j) {
         var tile = Main.tile[i, j];
@@ -1699,29 +1890,37 @@ public abstract class LanternTile : FurnitureTile {
         }
     }
 
-    public override void PostDraw(int i, int j, SpriteBatch spriteBatch) {
-        var tile = Main.tile[i, j];
+    public override bool PreDraw(int i, int j, SpriteBatch spriteBatch) {
+        Tile tile = Main.tile[i, j];
 
-        if(!TileDrawing.IsVisible(tile)) {
-            return;
+        if(TileObjectData.IsTopLeft(tile)) {
+            // Makes this tile sway in the wind and with player interaction when used with TileID.Sets.MultiTileSway
+            Main.instance.TilesRenderer.AddSpecialPoint(i, j, TileDrawing.TileCounterType.MultiTileVine);
         }
 
-        Vector2 zero = Main.drawToScreen ? Vector2.Zero : new Vector2(Main.offScreenRange);
+        // We must return false here to prevent the normal tile drawing code from drawing the default static tile. Without this a duplicate tile will be drawn.
+        return false;
+    }
 
-        ulong randSeed = Main.TileFrameSeed ^ (ulong)((long)j << 32 | (long)(uint)i); // Don't remove any casts. ok buddy
-        Color color = new Color(100, 100, 100, 0);
-        int width = 20;
-        int height = 20;
-        int frameX = tile.TileFrameX;
-        int frameY = tile.TileFrameY;
-        int style = TileObjectData.GetTileStyle(Main.tile[i, j]);
+    public override void AdjustMultiTileVineParameters(int i, int j, ref float? overrideWindCycle, ref float windPushPowerX, ref float windPushPowerY, ref bool dontRotateTopTiles, ref float totalWindMultiplier, ref Texture2D glowTexture, ref Color glowColor) {
+        // Vanilla chandeliers all share these parameters.
+        overrideWindCycle = 1f;
+        windPushPowerY = 0;
+    }
 
-        for(int k = 0; k < 7; k++) {
-            float xx = Utils.RandomInt(ref randSeed, -10, 11) * 0.15f;
-            float yy = Utils.RandomInt(ref randSeed, -10, 1) * 0.35f;
+    public override void GetTileFlameData(int i, int j, ref TileDrawing.TileFlameData tileFlameData) {
+        ulong flameSeed = Main.TileFrameSeed ^ (ulong)(((long)i << 32) | (uint)j);
 
-            spriteBatch.Draw(FlameTexture.Value, new Vector2(i * 16 - (int)Main.screenPosition.X + xx, j * 16 - (int)Main.screenPosition.Y + yy) + zero, new Rectangle(frameX, frameY, width, height), color, 0f, default, 1f, SpriteEffects.None, 0f);
-        }
+        tileFlameData.flameTexture = FlameTexture.Value;
+        tileFlameData.flameSeed = flameSeed;
+        tileFlameData.flameCount = 7;
+        tileFlameData.flameColor = new Color(100, 100, 100, 0);
+        tileFlameData.flameRangeXMin = -10;
+        tileFlameData.flameRangeXMax = 11;
+        tileFlameData.flameRangeYMin = -10;
+        tileFlameData.flameRangeYMax = 1;
+        tileFlameData.flameRangeMultX = 0.15f;
+        tileFlameData.flameRangeMultY = 0.35f;
     }
 
     public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b) {
@@ -2175,13 +2374,62 @@ public abstract class ToiletTile<T> : ChairTile<T>
         TileObjectData.addTile(Type);
 #endregion
     }
+    public override void ModifySittingTargetInfo(int i, int j, ref TileRestingInfo info) {
+        Tile tile = Framing.GetTileSafely(i, j);
+        info.TargetDirection = -1;
+        if(tile.TileFrameX != 0) {
+            info.TargetDirection = 1; 
+        }
+        info.AnchorTilePosition.X = i; 
+        info.AnchorTilePosition.Y = j;
+        if(tile.TileFrameY % NextStyleHeight == 0) {
+            info.AnchorTilePosition.Y++; 
+        }
+        info.ExtraInfo.IsAToilet = true;
+    }
+
+    public override bool RightClick(int i, int j) {
+        Player player = Main.LocalPlayer;
+        if(player.IsWithinSnappngRangeToTile(i, j, PlayerSittingHelper.ChairSittingMaxDistance)) { 
+            player.GamepadEnableGrappleCooldown();
+            player.sitting.SitDown(player, i, j);
+        }
+        return true;
+    }
+
+    public override void MouseOver(int i, int j) {
+        Player player = Main.LocalPlayer;
+        if(!player.IsWithinSnappngRangeToTile(i, j, PlayerSittingHelper.ChairSittingMaxDistance)) {
+            return;
+        }
+        player.noThrow = 2;
+        player.cursorItemIconEnabled = true;
+        player.cursorItemIconID = ModContent.ItemType<T>();
+        if(Main.tile[i, j].TileFrameX / 18 < 1) {
+            player.cursorItemIconReversed = true;
+        }
+    }
+    public override void HitWire(int i, int j) {
+        // Spawn the toilet effect here when triggered by a signal
+        Tile tile = Main.tile[i, j];
+
+        int spawnX = i;
+        int spawnY = j - (tile.TileFrameY % NextStyleHeight) / 18;
+
+        Wiring.SkipWire(spawnX, spawnY);
+        Wiring.SkipWire(spawnX, spawnY + 1);
+
+        if(Wiring.CheckMech(spawnX, spawnY, 60)) {
+            Projectile.NewProjectile(Wiring.GetProjectileSource(spawnX, spawnY), spawnX * 16 + 8, spawnY * 16 + 12, 0f, 0f, ProjectileID.ToiletEffect, 0, 0f, Main.myPlayer);
+        }
+    }
 }
 
 public abstract class ToiletItem<T> : FurnitureItem<T>
     where T : ModTile;
 #endregion
 
-#region Workbench (18)
+#region WorkBench (18)
 /*
 else if (item.createTile == 18) {
     if (item.placeStyle == 0)
@@ -2192,7 +2440,7 @@ else if (item.createTile == 18) {
 */
 
 // TODO: DustType, AddMapEntry
-public abstract class WorkbenchTile : FurnitureTile
+public abstract class WorkBenchTile : FurnitureTile
 {
     public override int VanillaTileType => TileID.WorkBenches;
 
@@ -2218,7 +2466,7 @@ public abstract class WorkbenchTile : FurnitureTile
     }
 }
 
-public abstract class WorkbenchItem<T> : FurnitureItem<T>
+public abstract class WorkBenchItem<T> : FurnitureItem<T>
     where T : ModTile
 {
     public override void SetDefaults()

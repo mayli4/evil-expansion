@@ -52,7 +52,7 @@ internal class MarrowEyeChainProjectile : ModProjectile, IPreDrawEverything {
             Position = Projectile.position,
             Source = hookSource,
             Rotation = Projectile.rotation - MathHelper.PiOver2,
-            Color = Lighting.GetColor(Projectile.position.ToTileCoordinates()) * alpha,
+            Color = Lighting.GetColor(Projectile.position.ToTileCoordinates()) * (alpha * 0.33f),
             Origin = new Vector2(hookSource.Z, hookSource.W) - originOffset,
         });
 
@@ -67,7 +67,7 @@ internal class MarrowEyeChainProjectile : ModProjectile, IPreDrawEverything {
                 Position = chainPartPosition,
                 Source = chainPartSource,
                 Rotation = Projectile.rotation - MathHelper.PiOver2,
-                Color = Lighting.GetColor(chainPartPosition.ToTileCoordinates()) * alpha,
+                Color = Lighting.GetColor(chainPartPosition.ToTileCoordinates()) * (alpha * 0.33f),
                 Origin = new Vector2(chainPartSource.Z, chainPartSource.W) - originOffset,
             });
         }
@@ -86,7 +86,7 @@ internal class MarrowEyeChainProjectile : ModProjectile, IPreDrawEverything {
             Position = lastPosition,
             Source = lastSource,
             Rotation = Projectile.rotation - MathHelper.PiOver2,
-            Color = Lighting.GetColor(lastPosition.ToTileCoordinates()) * alpha,
+            Color = Lighting.GetColor(lastPosition.ToTileCoordinates()) * (alpha * 0.33f),
             Origin = new Vector2(chainPartSource.Z, chainPartSource.W) - originOffset,
         });
     }

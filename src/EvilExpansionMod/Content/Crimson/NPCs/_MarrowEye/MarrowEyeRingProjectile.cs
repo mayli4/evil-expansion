@@ -1,10 +1,19 @@
-﻿using System.Collections.Generic;
+﻿using EvilExpansionMod.Common.Graphics;
+using EvilExpansionMod.Content.Corruption;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Graphics.PackedVector;
+using System;
+using System.Collections.Generic;
 using Terraria;
+using Terraria.GameContent;
+using Terraria.ID;
 using Terraria.ModLoader;
+using static EvilExpansionMod.Content.Dusts.Smoke;
 
 namespace EvilExpansionMod.Content.Crimson;
 
-public class MarrowEyeRingProjectile : ModProjectile {
+public class MarrowEyeRingProjectile : ModProjectile, IPreDrawEverything {
     public override string Texture => Assets.Images.Crimson.NPCs.MarrowEye.Ring.KEY;
     public const int DisapearFrames = 120;
 
@@ -31,14 +40,18 @@ public class MarrowEyeRingProjectile : ModProjectile {
         behindNPCs.Add(index);
     }
 
-    // public override void OnKill(int timeLeft) {
-    //     var rotation = Main.rand.NextFloat();
-    //     var direction = rotation.ToRotationVector2();
-    //     Gore.NewGoreDirect(
-    //         Projectile.GetSource_Death(),
-    //         Projectile.Center + direction * 10f - new Vector2(8, 8),
-    //         direction * Main.rand.NextFloat(3f, 5f),
-    //         Mod.Find<ModGore>("RingGore").Type
-    //     );
-    // }
+    public void PreDrawEverything() {
+        using var pipeline = new RenderPipeline(Graphics.PreDrawTilesQueue, 1f, Graphics.WorldTransformMatrix);
+
+        var texture = Assets.Images.Crimson.NPCs.MarrowEye.Ring.Asset.Value;
+        pipeline.DrawTexture(new()
+        {
+            Texture = texture,
+            Position = Projectile.position + new Vector2(0, texture.Height),
+            Source = null,
+            Rotation = Projectile.rotation - MathHelper.PiOver2,
+            Color = Lighting.GetColor(Projectile.Center.ToTileCoordinates()) * (((255 - Projectile.alpha) / 255f) * 0.33f),
+            Origin = new Vector2(0,0),
+        });
+    }
 }

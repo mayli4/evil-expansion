@@ -2,6 +2,8 @@
 using Microsoft.Xna.Framework;
 using System.Linq;
 using Terraria;
+using Terraria.Audio;
+using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -12,6 +14,7 @@ public class CurseknightsHelmPlayer : ModPlayer {
 
     public bool IsWearingHelm; // UpdateAccessory uses this to tell Modplayer if the helmet is in the accessory slot
     public bool HideVisual; // UpdateAccessory uses this to tell Modplayer if the accessory is hidden
+    public bool IsBuffed;
     public bool IsBelowThreshold;
     public int ReformTimer;
     public int ActiveReformParticles;
@@ -32,10 +35,17 @@ public class CurseknightsHelmPlayer : ModPlayer {
         FireChain.Damping = 0.75f;
 
         FireChain.Update(FireOrigin, null);
+
+        int buffedIndex = Player.FindBuffIndex(ModContent.BuffType<CursedWrath>());
+        if(buffedIndex >= 1) {
+            IsBuffed = true;
+        }
+        else IsBuffed = false;
     }
 
     public override void ResetEffects() {
         IsWearingHelm = false;
+        IsBuffed = false;
     }
 
     public override void FrameEffects() {
@@ -45,21 +55,22 @@ public class CurseknightsHelmPlayer : ModPlayer {
                 : CurseknightsHelm.HelmOn;
         }
     }
-
     public override void OnHurt(Player.HurtInfo hurtInfo) { // Inflictng +8s Cursed Inferno when above HP threshold
         if(IsWearingHelm && !IsBelowThreshold) {
-            int buffIndex = Player.FindBuffIndex(BuffID.CursedInferno);
+            int buffIndex = Player.FindBuffIndex(ModContent.BuffType<WeakCursedInferno>());
             if(buffIndex != -1) {
                 int timeLeftInTicks = Player.buffTime[buffIndex];
-                Player.AddBuff(BuffID.CursedInferno, (int)((8 * 60 + timeLeftInTicks) * CurseknightsHelm.DifficultylessDebuff), false);
+                Player.AddBuff(ModContent.BuffType<WeakCursedInferno>(), (int)((8 * 60 + timeLeftInTicks) * CurseknightsHelm.DifficultylessDebuff), false);
             }
             else {
-                Player.AddBuff(BuffID.CursedInferno, (int)(8 * 60 * CurseknightsHelm.DifficultylessDebuff), false);
+                Player.AddBuff(ModContent.BuffType<WeakCursedInferno>(), (int)(8 * 60 * CurseknightsHelm.DifficultylessDebuff), false);
             }
 
-            for(int i = 0; i < 5; i++) { //On-hit VFX goes here
-                Dust.NewDust(Player.position, Player.width, Player.height, DustID.CursedTorch, Main.rand.NextFloat(-6f, 6f), Main.rand.NextFloat(-6f, 6f), 255, default, Main.rand.NextFloat(0.5f, 2f));
+            for(int i = 0; i < 8; i++) { //On-hit VFX goes here
+                var burstStrength = Main.rand.NextFloat(-10f, 10f) * 0.5f;
+                Dust.NewDust(Player.position, Player.width, Player.height, DustID.CursedTorch, burstStrength, burstStrength, 255, default, Main.rand.NextFloat(0.5f, 2f));
             }
+            SoundEngine.PlaySound(SoundID.Item73 with { Volume = 0.2f, Pitch = -0.5f }, Player.position);
         }
     }
 }

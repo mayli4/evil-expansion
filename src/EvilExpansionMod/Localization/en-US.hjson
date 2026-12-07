@@ -84,7 +84,7 @@ Mods: {
 					'''
 				SetBonus:
 					'''
-					{0}% chance to spawn a shadow orb on hit that summons a Corruptling when touched
+					{0}% chance to spawn a shadow orb on hit that summons a Corruptling minion when touched
 					Corruptlings ignore 20 points of enemy Defense
 					'''
 			}
@@ -174,7 +174,7 @@ Mods: {
 				Tooltip:
 					'''
 					Your summons will focus struck enemies
-					Has a {0}% chance to cage enemies on hit
+					Has a {0}% chance to cage non-boss enemies on hit
 					Caged enemies take {1}% increased summon damage
 					'''
 			}
@@ -302,7 +302,7 @@ Mods: {
 			}
 
 			FireInALanternItem: {
-				DisplayName: Fire in a Lantern
+				DisplayName: Flame in a Lantern
 				Tooltip:
 					'''
 					Allows the user to double jump
@@ -336,7 +336,7 @@ Mods: {
 
 			PolypBarItem: {
 				DisplayName: Polyp Bar
-				Tooltip: It pulses rhythmically
+				Tooltip: "'Pulses rhythmically'"
 			}
 
 			PolypOreItem: {
@@ -350,7 +350,7 @@ Mods: {
 
 			CartilageBarItem: {
 				DisplayName: Cartilage Bar
-				Tooltip: Boiling blood seeps out of it
+				Tooltip: "'Boiling blood seeps out of it'"
 			}
 
 			CartilageOreItem: {
@@ -367,8 +367,8 @@ Mods: {
 				Tooltip: ""
 			}
 
-			FlameInAnInflatableDevilOWarItem: {
-				DisplayName: Flame in an Inflatable Devil O' War
+			FlameInAnAirBalloonedDevilOWarItem: {
+				DisplayName: Flame In An Air Ballooned Devil O' War
 				Tooltip:
 					'''
 					Allows the user to double jump, emitting damaging flames
@@ -380,7 +380,7 @@ Mods: {
 				DisplayName: Curseknight's Helm
 				Tooltip:
 					'''
-					Taking damage sets you ablaze while above 50% life
+					Above 50% life, taking damage sets you ablaze
 					Repeated hits lengthen the debuff's duration
 					Below 50% life, increases damage and attack speed massively as long as Cursed Inferno is active
 					'''
@@ -499,7 +499,7 @@ Mods: {
 				DisplayName: Devouring Potion
 				Tooltip:
 					'''
-					Critical hits have a 30% chance to release small mana stars
+					Critical hits have a 15% chance to release small mana stars
 					'Souuul sucker!'
 					'''
 			}
@@ -533,7 +533,7 @@ Mods: {
 				DisplayName: Splicing Potion
 				Tooltip:
 					'''
-					Critical hits have a 30% chance to release small life hearts
+					Critical hits have a 15% chance to release small life hearts
 					'...blood is fuel...'
 					'''
 			}
@@ -553,7 +553,7 @@ Mods: {
 				Tooltip:
 					'''
 					While fishing, releases cursed ghosts from the water that chase after enemies
-					The hook reacts to danger, releasing more ghosts when you are threatened
+					The hook reacts to danger, releasing more ghosts the more danger you are in
 					'''
 			}
 
@@ -561,13 +561,11 @@ Mods: {
 				DisplayName: Soulplated Fishing Hook
 				Tooltip:
 					'''
-					While fishing:
-					-Releases cursed ghosts from the water that chase after enemies
-					The hook reacts to danger, releasing more ghosts when you are threatened
+					While fishing, releases cursed ghosts from the water that chase after enemies
+					The hook reacts to danger, releasing more ghosts the more danger you are in
 
-					-Forms a blood shield which impales enemies and absorbs incoming damage
-					Getting hurt damages the shield
-					The shield will need time to regenerate after being broken
+					While fishing, forms a blood shield which impales enemies and absorbs incoming damage
+					Getting hurt damages the shield, and the shield will need time to regenerate after being broken
 					'''
 			}
 
@@ -610,14 +608,14 @@ Mods: {
 				Tooltip: ""
 			}
 
-			CharredBloodwoodWorkbenchItem: {
-				DisplayName: Charred Bloodwood Workbench
-				Tooltip: ""
+			CharredBloodwoodWorkBenchItem: {
+				DisplayName: Charred Bloodwood Work Bench
+				Tooltip: Used for basic crafting
 			}
 
-			CharredBloodwoodWorkbench: {
-				DisplayName: Charred Bloodwood Workbench
-				Tooltip: ""
+			CharredBloodwoodWorkBench: {
+				DisplayName: Charred Bloodwood Work Bench
+				Tooltip: Used for basic crafting
 			}
 
 			CharredBloodwoodBathtub: {
@@ -780,8 +778,8 @@ Mods: {
 				Tooltip: ""
 			}
 
-			CorruptAshwoodWorkbench: {
-				DisplayName: Corrupt Ashwood Workbench
+			CorruptAshwoodWorkBench: {
+				DisplayName: Corrupt Ashwood WorkBench
 				Tooltip: ""
 			}
 
@@ -807,6 +805,16 @@ Mods: {
 
 			CorruptAshwoodWallItem: {
 				DisplayName: Corrupt Ashwood Wall
+				Tooltip: ""
+			}
+
+			CharredBloodwoodPiano: {
+				DisplayName: Charred Bloodwood Piano
+				Tooltip: ""
+			}
+
+			CorruptAshwoodPiano: {
+				DisplayName: Corrupt Ashwood Piano
 				Tooltip: ""
 			}
 		}
@@ -925,6 +933,7 @@ Mods: {
 			ThoughtfulOrbProjectile.DisplayName: Thoughtful Orb Projectile
 			ThoughtlessCultist.DisplayName: Thoughtless Cultist
 			PortalKnives.DisplayName: Portal Knives
+			AirBalloonedDevilOWarProjectile.DisplayName: Air Ballooned Devil O War Projectile
 		}
 
 		Biomes: {
@@ -1015,6 +1024,15 @@ Mods: {
 					'''
 			}
 
+			WeakCursedInferno: {
+				DisplayName: Cursed Knight's Inferno
+				Description:
+					'''
+					Losing life
+					This debuff does not disable natural life regeneration
+					'''
+			}
+
 			EvilMeatloafDebuff: {
 				DisplayName: Meatloaf Poisoning
 				Description: Losing life... ever so slowly...
@@ -1022,12 +1040,12 @@ Mods: {
 
 			DevouringPotionBuff: {
 				DisplayName: Devouring
-				Description: 30% chance to create small mana stars on crit
+				Description: 15% chance to create small mana stars on crit
 			}
 
 			SplicingPotionBuff: {
 				DisplayName: Splicing
-				Description: 30% chance to create small life hearts on crit
+				Description: 15% chance to create small life hearts on crit
 			}
 
 			BloodPlatedHealthy: {

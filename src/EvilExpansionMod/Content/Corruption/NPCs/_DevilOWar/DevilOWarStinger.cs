@@ -74,6 +74,11 @@ public sealed class DevilOWarStingerProjectile : ModProjectile {
 
             _stingerDuration++;
 
+            if(Main.expertMode) {
+                TargetPlayer.AddBuff(BuffID.Silenced, 30);
+                TargetPlayer.AddBuff(BuffID.Weak, 30);
+            }
+
             _healthDrainTimer++;
             if(_healthDrainTimer >= health_drain_interval) {
                 int actualDrain = Math.Min(health_drain_amount, Math.Max(0, TargetPlayer.statLife - 1));

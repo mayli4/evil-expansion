@@ -52,9 +52,13 @@ internal sealed class CorruptAshwoodTile : ModTile {
 
         Main.tileSolid[Type] = true;
         Main.tileBrick[Type] = true;
-
+        TileID.Sets.GemsparkFramingTypes[Type] = Type;
         DustType = DustID.Corruption;
 
         AddMapEntry(new Color(83, 84, 118));
+    }
+    public override bool TileFrame(int i, int j, ref bool resetFrame, ref bool noBreak) {
+        Framing.SelfFrame8Way(i, j, Main.tile[i, j], resetFrame);
+        return false;
     }
 }

@@ -252,7 +252,7 @@ public class PusBottleNPC : ModNPC {
                     Texture = textureInside,
                     Position = NPC.Center + shakeOffset,
                     Color = drawColor,
-                    Rotation = finalRotation,
+                    Rotation = 0.01f * NPC.velocity.X,
                     Origin = origin,
                     Scale = finalScale,
                     SpriteEffects = NPC.spriteDirection == 1 ? SpriteEffects.None : SpriteEffects.FlipHorizontally,

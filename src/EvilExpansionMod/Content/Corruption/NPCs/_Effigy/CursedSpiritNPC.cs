@@ -4,8 +4,10 @@ using EvilExpansionMod.Content.Particles;
 using EvilExpansionMod.Content.Projectiles;
 using EvilExpansionMod.Content.Tiles.Banners;
 using EvilExpansionMod.Utilities;
+using Microsoft.CodeAnalysis;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Mono.Cecil;
 using System;
 using System.IO;
 using System.Linq;
@@ -19,6 +21,7 @@ using Terraria.GameContent.Bestiary;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
+using static Terraria.GameContent.Animations.Actions.Sprites;
 
 namespace EvilExpansionMod.Content.Corruption;
 
@@ -75,6 +78,8 @@ public sealed class CursedSpiritNPC : ModNPC {
     const float SplitterSplitTime = 90f;
     const float SplitterMaxDepth = 1;
     const int MaxLife = 100;
+    int EyeFrame = 0;
+    int Angry = 0;
 
     SpiritType SpiritType {
         get => Unsafe.BitCast<float, SpiritType>(NPC.ai[0]);
@@ -88,6 +93,8 @@ public sealed class CursedSpiritNPC : ModNPC {
 
     float _lookOffset;
     Vector2 _lookDirection;
+
+    Vector2 Angershake;
     Player Target => Main.player[NPC.target];
     static float DifficultyScaler => Main.expertMode ? (Main.masterMode ? 3f : 2f) : 1f;
 
@@ -105,6 +112,7 @@ public sealed class CursedSpiritNPC : ModNPC {
 
     public readonly static Color GhostColor1 = new(214, 237, 5);
     public readonly static Color GhostColor2 = new(181, 200, 4);
+    public readonly static Color GhostColor4 = new(181, 200, 4);
     public readonly static Color GhostColor3 = Color.Lerp(GhostColor1, Color.White, 0.75f);
 
     public override void SetDefaults() {
@@ -152,6 +160,7 @@ public sealed class CursedSpiritNPC : ModNPC {
         }
 
         SpiritType = (SpiritType)Main.rand.Next(0, 3);
+        //SpiritType = (SpiritType)1; // FOR TESTING PURPOSES.
         switch(SpiritType) {
             case SpiritType.Splitter:
                 _data.Splitter = new()
@@ -191,16 +200,21 @@ public sealed class CursedSpiritNPC : ModNPC {
         var moveSpeed = NPC.velocity.Length();
         var moveDirection = NPC.velocity / moveSpeed;
 
+        Tile BlockInside = Framing.GetTileSafely((int)(NPC.Center.X / 16f), (int)(NPC.Center.Y / 16f));
+        if(BlockInside.HasTile && Main.tileSolid[BlockInside.TileType]) {
+            NPC.velocity += new Vector2(0.2f, 0.2f) * NPC.Center.DirectionTo(Target.Center) * 0.5f;
+        }
+
         switch(SpiritType) {
-            case SpiritType.Splitter:
-                UpdateSplitter(moveDirection);
-                break;
-            case SpiritType.Exploder:
-                UpdateExploder(moveDirection);
-                break;
-            case SpiritType.Ram:
-                UpdateRam(moveDirection, distanceToTarget, directionToTarget, moveSpeed);
-                break;
+        case SpiritType.Splitter:
+            UpdateSplitter(moveDirection);
+            break;
+        case SpiritType.Exploder:
+            UpdateExploder(moveDirection);
+            break;
+        case SpiritType.Ram:
+            UpdateRam(moveDirection, distanceToTarget, directionToTarget, moveSpeed);
+            break;
         }
 
         Timer += 1;
@@ -224,7 +238,21 @@ public sealed class CursedSpiritNPC : ModNPC {
                     newColor: Main.rand.NextFromList(GhostColor1, GhostColor2)
                 );
             }
+            if(Main.rand.NextBool(5)) {
 
+                var particle = SmokeParticle.Pool.RequestParticle();
+
+                Vector2 randomVelocity = new Vector2(
+                    Main.rand.NextFloat(-1.5f, 1.5f),
+                    Main.rand.NextFloat(-2f, -0.5f)
+                );
+
+                Color smokeColor = Color.Lerp(Color.White, Color.Black, Main.rand.NextFloat());
+                float scale = Main.rand.NextFloat(0.2f, 1.0f);
+                int lifetime = Main.rand.Next(20, 40);
+
+                particle.Spawn(NPC.Left - Main.rand.NextVector2Circular(10, 0), randomVelocity, smokeColor, scale, lifetime);
+            }
             if(Main.rand.NextBool(12)) {
                 var ember = GlowEmberParticle.NewParticle(
                     NPC.Center + Main.rand.NextVector2Circular(11, 11),
@@ -363,14 +391,14 @@ public sealed class CursedSpiritNPC : ModNPC {
         switch(State<RamState>()) {
             case RamState.FlyAround:
                 UpdateLookDirection(directionToTarget);
-                _lookOffset = MathF.Min(_lookOffset + 0.05f, 0.75f);
+                _lookOffset = MathF.Min(_lookOffset + 0.05f, 0.55f);
 
-                const float CirclingRadius = 520;
+                const float CirclingRadius = 16 * 32;
                 var targetPosition = PositionAroundTarget(CirclingRadius);
                 NPC.velocity += NPC.Center.DirectionTo(targetPosition) * 0.3f;
                 NPC.velocity *= 0.95f;
 
-                if(Main.netMode != NetmodeID.MultiplayerClient && Timer > 60 * 2 && distanceToTarget < CirclingRadius + 50) {
+                if(Main.netMode != NetmodeID.MultiplayerClient && Timer > 60 * 2 && distanceToTarget < CirclingRadius + 16 * 3) {
                     SetState(RamState.Charge);
                 }
 
@@ -379,6 +407,10 @@ public sealed class CursedSpiritNPC : ModNPC {
                 UpdateLookDirection(directionToTarget);
 
                 NPC.velocity *= 0.98f;
+
+                if(Timer == 10) {
+                    SoundEngine.PlaySound(SoundID.DD2_BetsyFlameBreath with { Pitch = Main.rand.NextFloat(-1f, -0.5f), Volume = 0.4f }, NPC.Center);
+                }
 
                 Dust.NewDust(
                     NPC.Center + Main.rand.NextVector2Circular(15, 15) + Main.rand.NextVector2Circular(15, 15),
@@ -403,6 +435,22 @@ public sealed class CursedSpiritNPC : ModNPC {
                 particle.Spawn(NPC.Center + Main.rand.NextVector2Circular(15, 45), randomVelocity, smokeColor, scale, lifetime);
 
                 if(Timer > 60 * 1.5f && Main.netMode != NetmodeID.MultiplayerClient) {
+
+                    float difficultyScaler = Main.expertMode ? (Main.masterMode ? 3f : 2f) : 1f;
+                    Projectile.NewProjectile(
+                        NPC.GetSource_FromAI(),
+                        NPC.Center,
+                        new Microsoft.Xna.Framework.Vector2(0f, 0f),
+                        ModContent.ProjectileType<SpiritContactExplosion>(),
+                        (int)(NPC.damage * 0.5 / DifficultyScaler),
+                        //For the projectile damage, I have no idea why it deals double the value of the damage given by the above equation! Compensate in equation
+                        0.5f,
+                        Main.myPlayer,
+                        ai0: 1,
+                        ai1: 0
+                        );
+                    SoundEngine.PlaySound(SoundID.DD2_ExplosiveTrapExplode with { Volume = 1f }, NPC.Center);
+
                     _data.Ram.DashDirection = directionToTarget;
                     if(Main.expertMode) {
                         NPC.velocity = _data.Ram.DashDirection * 42f;
@@ -410,33 +458,29 @@ public sealed class CursedSpiritNPC : ModNPC {
                     else {
                         NPC.velocity = _data.Ram.DashDirection * 30f;
                     }
-                    float difficultyScaler = Main.expertMode ? (Main.masterMode ? 3f : 2f) : 1f;
-                    Projectile.NewProjectile(
-                        NPC.GetSource_FromAI(),
-                        NPC.Center,
-                        new Microsoft.Xna.Framework.Vector2(0f, 0f),
-                        ModContent.ProjectileType<SpiritContactExplosion>(),
-                        (int)(NPC.damage / difficultyScaler),
-                        //For the projectile damage, I have no idea why it deals double the value of the damage given by the above equation! Compensate in equation
-                        0.5f,
-                        Main.myPlayer,
-                        ai0: 1,
-                        ai1: 1
-                        );
-                    SoundEngine.PlaySound(SoundID.DD2_ExplosiveTrapExplode with { Volume = 1f }, NPC.Center);
 
+                    NPC.width = 28;
+                    NPC.height = 28;
+                    NPC.position.X += (10) / 2f;
+                    NPC.position.Y += (10) / 2f;
                     SetState(RamState.Dash);
                 }
 
                 break;
             case RamState.Dash:
+                NPC.knockBackResist = 0f;
+
                 UpdateLookDirection(moveDirection);
-                _lookOffset = MathF.Min(moveSpeed * 0.25f, 1f);
+                _lookOffset = MathF.Min(moveSpeed * 0.25f, 0.75f);
 
                 NPC.velocity += _data.Ram.DashDirection * 0.7f;
                 NPC.velocity *= 0.95f;
 
                 if(Timer > 120) {
+                    NPC.width = 38;
+                    NPC.height = 38;
+                    NPC.position.X -= (10) / 2f;
+                    NPC.position.Y -= (10) / 2f;
                     SetState(RamState.FlyAround);
                 }
 
@@ -446,7 +490,12 @@ public sealed class CursedSpiritNPC : ModNPC {
                 _lookOffset = 0f;
 
                 NPC.velocity *= 0.97f;
+
                 if(Timer > 120 && Main.netMode != NetmodeID.MultiplayerClient) {
+                    NPC.width = 38;
+                    NPC.height = 38;
+                    NPC.position.X -= (10) / 2f;
+                    NPC.position.Y -= (10) / 2f;
                     SetState(RamState.FlyAround);
                 }
 
@@ -475,7 +524,7 @@ public sealed class CursedSpiritNPC : ModNPC {
         fireballTimer -= 1;
         if(fireballTimer <= 0 && Target != null) {
             fireballTimer = Main.rand.Next(220 / (int)DifficultyScaler, 300 / (int)DifficultyScaler);
-
+            Angry = 45;
             var position = NPC.Center;
             var velocity = Helper.InitialVelocityRequiredToHitPosition(
                 position,
@@ -495,10 +544,19 @@ public sealed class CursedSpiritNPC : ModNPC {
                 );
             }
 
+            SoundEngine.PlaySound(SoundID.DD2_BetsyFlameBreath with // The FlameBreath sfx is more firey for sure, but it lacks the snappy "burst" sound of the FireballShot, so I decided to mix them -Waff
+            {
+                Pitch = 2.1f + Main.rand.NextFloatDirection() * 0.3f,
+                Volume = 0.4f
+            },
+            NPC.Center);
+
             SoundEngine.PlaySound(SoundID.DD2_BetsyFireballShot with
             {
                 Pitch = 2.1f + Main.rand.NextFloatDirection() * 0.3f,
-            }, NPC.Center);
+                Volume = 0.6f
+            },
+            NPC.Center);
         }
     }
 
@@ -590,35 +648,64 @@ public sealed class CursedSpiritNPC : ModNPC {
         }
     }
 
+    public bool Concussed() {
+        switch(SpiritType) {
+            case SpiritType.Ram:
+                if(State<RamState>() == RamState.Dash) {
+                    SoundEngine.PlaySound(SoundID.Item178 with { Volume = 1f } with { PitchRange = (-1.0f, -0.5f) }, NPC.Center);
+                    NPC.velocity = -NPC.velocity * 0.5f;
+                //NPC.knockBackResist = 0.05f;
+                SetState(RamState.Concussion);
+            }
+                break;
+        }
+        return true;
+    }
+    public override void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone) {
+        Concussed();
+        return;
+    }
+    public override void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone) {
+        if(projectile.type != ModContent.ProjectileType<SpiritContactExplosion>()) {
+            Concussed();
+        }
+        return;
+    }
+
     public override void OnHitPlayer(Player target, Player.HurtInfo hurtInfo) {
         switch(SpiritType) {
             case SpiritType.Ram:
-                NPC.velocity = -NPC.velocity;
-                if(Main.expertMode) {
-                    Projectile.NewProjectile(
-                        NPC.GetSource_FromAI(),
-                        NPC.Center,
-                        new Vector2(0f, 0f),
-                        ModContent.ProjectileType<SpiritContactExplosion>(),
-                        (int)(NPC.damage * 0.5 / DifficultyScaler),
-                        //For the projectile damage, I have no idea why it deals double the value of the damage given by the above equation! Compensate in equation
-                        0.5f,
-                        Main.myPlayer,
-                        ai0: 1,
-                        ai1: 0);
-                    SoundEngine.PlaySound(SoundID.DD2_ExplosiveTrapExplode with { Volume = 1f }, NPC.Center);
+                if(State<RamState>() == RamState.Dash) {
+                    if(Main.expertMode) {
+                        Projectile.NewProjectile(
+                            NPC.GetSource_FromAI(),
+                            NPC.Center,
+                            new Vector2(0f, 0f),
+                            ModContent.ProjectileType<SpiritContactExplosion>(),
+                            (int)(NPC.damage * 0.4 / DifficultyScaler),
+                            //For the projectile damage, I have no idea why it deals double the value of the damage given by the above equation! Compensate in equation 
+                            0.5f,
+                            Main.myPlayer,
+                            ai0: 1,
+                            ai1: 0);
+                        SoundEngine.PlaySound(SoundID.DD2_ExplosiveTrapExplode with { Volume = 1.2f }, NPC.Center);
+                    }
+                    else {
+                        SoundEngine.PlaySound(SoundID.Item178 with { Volume = 1f } with { PitchRange = (-1.0f, -0.5f) }, NPC.Center);
+                    }
                 }
-                else {
-                    SoundEngine.PlaySound(SoundID.Item178 with { Volume = 1f } with { PitchRange = (-1.0f, -0.5f) }, NPC.Center);
-                }
-                SetState(RamState.Concussion);
-                break;
+                Concussed();
+                return;
         }
+        Concussed();
+        return;
     }
 
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor) {
+        var EyeTexture = Assets.Images.Corruption.NPCs.Effigy.SpiritEye.Asset.Value;
         var glowTexture = Assets.Images.Sample.Glow1.Asset.Value;
         var blinker = (MathF.Sin(0.1f * Main.GameUpdateCount + 23.2f * NPC.whoAmI) + MathF.Cos(0.06f * Main.GameUpdateCount) + 2f) / 4f;
+       
         var bigGlowColor = GhostColor2 * (0.3f + 0.3f * blinker);
         var smallGlowColor = GhostColor1;
 
@@ -634,10 +721,10 @@ public sealed class CursedSpiritNPC : ModNPC {
                 glowScale /= 1f + _data.Splitter.Depth;
                 break;
             case SpiritType.Exploder:
-                if(State<ExploderState>() == ExploderState.Exploding) {
+                if(State<ExploderState>() == ExploderState.Exploding) { // I don't know when this stopped working, but it would be much appreciated if we could get this up again. Nice red effect
                     var factor = Timer / ExploderExplosionTime;
 
-                    bigGlowColor = Color.Lerp(bigGlowColor, Color.Red, factor * 0.7f);
+                    bigGlowColor = Color.Lerp(bigGlowColor, Color.Red, factor * 1f);
                     smallGlowColor = Color.Lerp(smallGlowColor, Color.Red, factor * 0.6f);
                     glowScale = 1 + 0.75f * factor;
                     maskScale = 1 + 0.3f * MathF.Pow(factor, 2);
@@ -646,28 +733,41 @@ public sealed class CursedSpiritNPC : ModNPC {
         }
 
         var initialSnapshot = spriteBatch.CaptureEndBegin(new() { BlendState = BlendState.Additive });
-        spriteBatch.Draw(
-            glowTexture,
-            NPC.Center - screenPos - _lookDirection * _lookOffset * 12f,
-            null,
-            bigGlowColor,
-            0f,
-            glowTexture.Size() * 0.5f,
-            0.35f * glowScale,
-            SpriteEffects.None,
-            0
-        );
-
+        // OK I moved some spritebatch.draw code out of here
         spriteBatch.EndBegin(initialSnapshot);
 
         var effectMatrix = Graphics.WorldTransformMatrix;
         var trailPositions = _trailPositions;
+        
+        var Lookatplayer = (Target.Center - NPC.Center).SafeNormalize(Vector2.Zero) * Math.Min((Target.Center - NPC.Center).Length(), 3f);
 
-        if(NPC.IsABestiaryIconDummy) {
-            effectMatrix = Graphics.ScreenTransformMatrix; // ?? idk
-            trailPositions = [NPC.Center, NPC.Center - Vector2.UnitY * 38f];
+        int EyeIdle = (int)(Main.GameUpdateCount / 10) % 6;
+        if(EyeIdle >= 6) {
+            EyeIdle = 1;
         }
 
+        if(Angry >= 0) {
+            Angry--;
+            EyeFrame = 6;
+            Angershake = new Vector2(Main.rand.NextFloat(-2, 2), Main.rand.NextFloat(-2, 2));
+        }
+        else {
+            EyeFrame = (0 + EyeIdle);
+            Angershake = new Vector2(0, 0);
+        }
+        SpriteEffects effects;
+        if(NPC.position.X > Target.position.X) {
+            effects = SpriteEffects.FlipHorizontally;
+        }
+        else {
+            effects = SpriteEffects.None;
+        }
+
+        if(NPC.IsABestiaryIconDummy) {
+            effectMatrix = Main.UIScaleMatrix;
+            trailPositions = [NPC.Center, NPC.Center - Vector2.UnitY * 38f];
+        }
+        
         var irisPosition = NPC.Center + moveDirection * 2.5f + 0.5f * new Vector2(
             MathF.Sin(0.11f * Main.GameUpdateCount + NPC.whoAmI * 283.289f),
             MathF.Sin(0.17f * Main.GameUpdateCount + NPC.whoAmI * 133.289f));
@@ -680,10 +780,10 @@ public sealed class CursedSpiritNPC : ModNPC {
                 trailEffect,
                 ("uTime", 0.025f * Main.GameUpdateCount + NPC.whoAmI * 3.432f),
                 ("uStepY", 0.095f),
-                ("uColor1", GhostColor1),
-                ("uColor2", GhostColor2),
+                ("uColor1", new Color(115, 179, 22)),
+                ("uColor2", new Color(101, 157, 19)),
                 ("uStepColor", 0.05f),
-                ("uScale", 0.65f))
+                ("uScale", new Vector2(1,-1)))
             .DrawTrail(
                 trailPositions,
                 32,
@@ -691,19 +791,29 @@ public sealed class CursedSpiritNPC : ModNPC {
                 trailEffect)
             .DrawTexture(new()
             {
-                Texture = Assets.Images.Misc.Circle.Asset.Value,
+                Texture = Assets.Images.Misc.WobblyCircle.Asset.Value,
                 Position = NPC.Center,
-                Color = GhostColor2,
+                Color = new Color(101, 157, 19),
+                Rotation = Main.GameUpdateCount * -0.080f,
                 Origin = 16f * Vector2.One,
-                Scale = Vector2.One * 0.725f,
+                Scale = Vector2.One * 0.800f,
+            })
+            .DrawTexture(new()
+            {
+                Texture = Assets.Images.Misc.WobblyCircle.Asset.Value,
+                Position = NPC.Center,
+                Color = new Color(101, 157, 19),
+                Rotation = -Main.GameUpdateCount * -0.090f,
+                Origin = 16f * Vector2.One,
+                Scale = Vector2.One * 0.800f,
             })
             .DrawTexture(new()
             {
                 Texture = Assets.Images.Misc.Circle.Asset.Value,
                 Position = irisPosition,
-                Color = GhostColor1,
+                Color = new Color(125, 199, 32),
                 Origin = 16f * Vector2.One,
-                Scale = Vector2.One * 0.425f,
+                Scale = Vector2.One * 0.500f,
             })
             .DrawTexture(new()
             {
@@ -711,24 +821,35 @@ public sealed class CursedSpiritNPC : ModNPC {
                 Position = irisPosition,
                 Color = GhostColor3,
                 Origin = 16f * Vector2.One,
-                Scale = Vector2.One * 0.325f,
+                Scale = Vector2.One * 0.400f,
             })
-            .ApplyOutline(GhostColor1 * 0.5f)
+
+            .ApplyOutline(new Color(182, 199, 5))
+            .ApplyOutline(new Color(182, 199, 5) *3)
+            .ApplyOutline(new Color(217, 238, 5) * 0.7f)
+            .ApplyOutline(new Color(217, 238, 5) *0.3f)
             .End();
 
         var maskShake = 0f;
 
-        var maskRotation = NPC.direction == 1 ? NPC.rotation : NPC.rotation + MathF.PI;
-        if(NPC.IsABestiaryIconDummy) maskRotation = 0f;
+        var maskRotation = NPC.velocity.X * 0.1f;
+        if(NPC.IsABestiaryIconDummy) { 
+            maskRotation = 0f;
+            Lookatplayer = new Vector2(-1,-1) ;
+        }
+
+        var glowMultiplier = 0.3f;
 
         switch(spiritType) {
             case SpiritType.Ram:
                 if(State<RamState>() == RamState.Charge) maskShake += Timer * 0.04f;
+                if(State<RamState>() == RamState.Concussion) maskRotation = NPC.rotation; // At one point the concussion spinning effect stopped working. This is a fix -Waff
                 break;
             case SpiritType.Exploder:
                 if(State<ExploderState>() == ExploderState.Exploding) {
-                    maskShake += (Main.GameUpdateCount % 4 == 0 ? 1f : 0f) * Timer * 0.02f;
+                    maskShake += (Main.GameUpdateCount % 4 == 0 ? 1f : 0f) * Timer * 0.07f;
                     maskRotation += Main.rand.NextFloat(-0.001f, 0.001f) * Timer;
+                    glowMultiplier = 0.5f;
                 }
                 break;
             case SpiritType.Splitter:
@@ -742,19 +863,31 @@ public sealed class CursedSpiritNPC : ModNPC {
         spriteBatch.End(out var ss);
         spriteBatch.Begin(ss with { BlendState = BlendState.Additive });
 
+        var maskPositionOffset = _lookDirection * _lookOffset * 10f + Main.rand.NextVector2Unit() * maskShake;
+
         spriteBatch.Draw(
             glowTexture,
-            irisPosition - screenPos,
+            NPC.Center - screenPos - _lookDirection * _lookOffset * 12f,
             null,
-            GhostColor1 * 0.3f,
+            bigGlowColor * glowMultiplier,
             0f,
             glowTexture.Size() * 0.5f,
-            0.25f,
+            0.35f * glowScale,
             SpriteEffects.None,
             0
         );
 
-        var maskPositionOffset = _lookDirection * _lookOffset * 10f + Main.rand.NextVector2Unit() * maskShake;
+        spriteBatch.Draw(
+            glowTexture,
+            NPC.Center - screenPos - _lookDirection * _lookOffset * 12f,
+            null,
+            smallGlowColor * glowMultiplier,
+            0f,
+            glowTexture.Size() * 0.5f,
+            0.15f * glowScale,
+            SpriteEffects.None,
+            0
+        );
 
         if(spiritType == SpiritType.Ram && State<RamState>() == RamState.Dash) {
             var starTex = TextureAssets.Extra[ExtrasID.FallingStar].Value;
@@ -770,7 +903,7 @@ public sealed class CursedSpiritNPC : ModNPC {
                 starTex,
                 drawPosition,
                 null,
-                GhostColor1 * 0.5f,
+                GhostColor1 * 0.7f,
                 dashRotation,
                 starTex.Size() * 0.5f,
                 finalScale * 1f,
@@ -789,21 +922,44 @@ public sealed class CursedSpiritNPC : ModNPC {
                 SpriteEffects.None,
                 0
             );
+            
+            spriteBatch.Draw(
+                glowTexture,
+                irisPosition - screenPos,
+                null,
+                GhostColor1 * 0.1f,
+                0f,
+                glowTexture.Size() * 0.5f,
+                0.1f,
+                SpriteEffects.None,
+                0
+            );
 
             spriteBatch.Draw(
                 glowTexture,
                 NPC.Center - screenPos + maskPositionOffset,
                 null,
-                GhostColor1 * 0.7f,
+                GhostColor1 * 0.4f,
                 0f,
                 glowTexture.Size() * 0.5f,
-                0.3f,
+                0.2f,
                 SpriteEffects.None,
                 0
             );
         }
-
         spriteBatch.Restart(ss);
+
+        spriteBatch.Draw(
+        EyeTexture,
+        irisPosition - screenPos + new Vector2(0,8) + Angershake + Lookatplayer,
+        new(0, (EyeFrame) * 18, 24, 18),
+        Color.White,
+        0f,
+        new Vector2(EyeTexture.Width * 0.5f, 9),
+        Vector2.One * ((Angry * 0.008f) + 1),
+        effects,
+        0
+        );
 
         var maskTexture = TextureAssets.Npc[Type].Value;
 
@@ -827,14 +983,14 @@ public sealed class CursedSpiritNPC : ModNPC {
         var maskOrigin = spiritType switch
         {
             SpiritType.Splitter => new Vector2(26f, 18f),
-            SpiritType.Exploder => new Vector2(28f, 26f),
+            SpiritType.Exploder => new Vector2(28f, 22f),
             _ => new Vector2(28, 26),
         };
 
         if(spiritType != SpiritType.Splitter || _data.Splitter.Depth == 0) {
             Main.EntitySpriteDraw(
                 maskTexture,
-                NPC.Center - screenPos + maskPositionOffset,
+                NPC.Center - screenPos + maskPositionOffset + (Lookatplayer * 0.2f),
                 maskSource,
                 drawColor,
                 maskRotation,
@@ -923,6 +1079,6 @@ public class SpiritContactExplosion : ModProjectile {
 
     public override void OnHitPlayer(Player target, Player.HurtInfo info) {
         base.OnHitPlayer(target, info);
-        target.AddBuff(BuffID.CursedInferno, 125, false);
+        target.AddBuff(BuffID.CursedInferno, 60 * 2, false);
     }
 }

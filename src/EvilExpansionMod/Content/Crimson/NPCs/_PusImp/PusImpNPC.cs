@@ -54,8 +54,8 @@ public class PusImpNPC : ModNPC {
     public override void SetDefaults() {
         NPC.width = 2;
         NPC.height = 38;
-        NPC.lifeMax = 80;
-        NPC.defense = Main.expertMode ? 70 : 60;
+        NPC.lifeMax = 122;
+        NPC.defense = Main.expertMode ? 40 : 30;
         NPC.value = 250f;
         NPC.noTileCollide = false;
         NPC.aiStyle = -1;
@@ -88,14 +88,31 @@ public class PusImpNPC : ModNPC {
             new FlavorTextBestiaryInfoElement(Mods.EvilExpansionMod.Bestiary.PusImpNPCBestiary.KEY),
         });
     }
-    public override bool PreAI() {
-        bool inLava = Collision.LavaCollision(NPC.position, NPC.width, NPC.height);  //Making it float... floaty imp
-        if(inLava) {
-            if(NPC.velocity.Y > -1.5f) {
-                NPC.velocity.Y -= 0.5f;
-            }
+    public override bool PreAI() { // Making it float in liquids
+        if(NPC.wet && NPC.velocity.Y > -1.5f) {
+            NPC.velocity.Y -= 0.5f;
         }
         return true;
+    }
+    public override void HitEffect(NPC.HitInfo hit) {
+        if (NPC.life <= 0) {
+            for(int i = 0; i < 150; i++) {
+                Dust dust = Dust.NewDustDirect(
+                    NPC.position,
+                    NPC.width,
+                    NPC.height,
+                    DustID.Dirt,
+                    0f,
+                    0f,
+                    Main.rand.Next(20, 200),
+                    default,
+                    Main.rand.NextFloat(0.5f, 2f)
+                );
+                dust.velocity *= Main.rand.NextFloat(0.5f, 3f);
+                dust.noGravity = true;
+            }
+        }
+
     }
     public override void AI() {
         NPC.TargetClosest();

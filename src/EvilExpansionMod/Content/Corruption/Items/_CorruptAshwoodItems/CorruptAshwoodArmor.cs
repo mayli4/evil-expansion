@@ -198,5 +198,4 @@ public sealed class EvilWoodSpike : ModProjectile {
             );
         }
     }
-
 }

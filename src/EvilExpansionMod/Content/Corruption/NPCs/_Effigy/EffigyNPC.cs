@@ -10,6 +10,7 @@ using Microsoft.Xna.Framework.Graphics;
 using System;
 using Terraria;
 using Terraria.Audio;
+using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.GameContent.Bestiary;
 using Terraria.GameContent.ItemDropRules;
@@ -26,6 +27,7 @@ public sealed class EffigyNPC : ModNPC {
     private int animCounter;
     private byte spawnedSprits;
     private int spawnTimer;
+    private bool lookLeft;
     static float DifficultyScaler => Main.expertMode ? (Main.masterMode ? 2f : 1.5f) : 1f;
 
     public const int DEATH_TIME = 5 * 60;
@@ -107,6 +109,14 @@ public sealed class EffigyNPC : ModNPC {
             GoreLoader.AddGoreFromTexture<SimpleModGore>(Mod, "EvilExpansionMod/Assets/Images/Gores/EffigyGore" + j);
     }
     Player Target => Main.player[NPC.target];
+    public override void OnSpawn(IEntitySource source) {
+        NPC.TargetClosest(true);
+        SpriteEffects effects;
+        if(NPC.position.X > Target.position.X) {
+            lookLeft = true;
+        }
+        else lookLeft = false;
+    }
     public override void AI() {
         squashStretch = Vector2.Lerp(squashStretch, Vector2.One, 0.1f);
 
@@ -315,7 +325,7 @@ public sealed class EffigyNPC : ModNPC {
         var drawPosition = new Vector2(NPC.Center.X, NPC.position.Y + NPC.height) - screenPos - new Vector2(0, -44);
 
         SpriteEffects effects;
-        if(NPC.position.X > Target.position.X  || dead && (int)NPC.frameCounter >= 12) {
+        if(lookLeft || dead && (int)NPC.frameCounter >= 12) {
             effects = SpriteEffects.None;
         }
         else {

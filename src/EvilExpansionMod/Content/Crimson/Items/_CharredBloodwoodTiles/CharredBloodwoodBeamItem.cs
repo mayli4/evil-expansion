@@ -36,7 +36,7 @@ public class CharredBloodwoodBeamItem : ModItem {
         Item.useTurn = true;
         Item.autoReuse = true;
         Item.useAnimation = 15;
-        Item.useTime = 15;
+        Item.useTime = 10;
         Item.ResearchUnlockCount = 50;
     }
     public override void AddRecipes() {

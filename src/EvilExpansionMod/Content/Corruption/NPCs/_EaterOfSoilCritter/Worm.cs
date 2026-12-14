@@ -431,7 +431,7 @@ public abstract class WormHead : Worm {
 
             NPC.soundDelay = (int)num1;
 
-            SoundEngine.PlaySound(SoundID.WormDig, NPC.position);
+            SoundEngine.PlaySound(SoundID.WormDig with { Volume = 0.4f }, NPC.position);
         }
     }
 

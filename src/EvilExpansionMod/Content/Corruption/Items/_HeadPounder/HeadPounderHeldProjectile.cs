@@ -220,7 +220,7 @@ public class HeadPounderHeldProjectile : ModProjectile {
 
                         Main.instance.CameraModifiers.Add(new ExplosionShakeCameraModifier(13f, 0.6f));
 
-                        if(Overcharge >= 5) Overcharge = 20;
+                        if(Overcharge >= 5) Overcharge = 10;
                         int Spikemultiplier = (int)Overcharge * 3;
 
                         CoroutineSystem.Start(SpawnSpikesRoutine(

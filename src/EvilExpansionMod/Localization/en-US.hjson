@@ -476,18 +476,18 @@ Mods: {
 				Tooltip:
 					'''
 					'Haunting...'
-					'T. Whan Wauff'
+					'T. Won Wauff'
 					'''
 			}
 
 			VictorySignItem: {
 				DisplayName: Victory Sign
-				Tooltip: "'T. Whan Wauff'"
+				Tooltip: "'T. Won Wauff'"
 			}
 
 			SydneyWithTheHeadOfTobiasItem: {
 				DisplayName: Sydney with the Head of Tobias
-				Tooltip: "'T. Whan Wauff'"
+				Tooltip: "'T. Won Wauff'"
 			}
 
 			CorruptAshwoodHamaxe: {

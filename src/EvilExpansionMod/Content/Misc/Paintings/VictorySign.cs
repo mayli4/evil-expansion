@@ -39,25 +39,20 @@ public class VictorySignTile : ModTile {
         TileObjectData.newTile.Height = 3;
         // Before that, you can make some changes to newTile like height, origin and etc.
         TileObjectData.addTile(Type);
-    // AddMapEntry is for setting the color and optional text associated with the Tile when viewed on the map
-    LocalizedText name = CreateMapEntryName();
-            AddMapEntry(new Color(238, 145, 105), name);
-        }
+        // AddMapEntry is for setting the color and optional text associated with the Tile when viewed on the map
+        LocalizedText name = CreateMapEntryName();
+        AddMapEntry(new Color(238, 145, 105), name);
+    }
 }
 
-    internal class VictorySignItem : ModItem {
+internal class VictorySignItem : ModItem {
     public override string Texture => Assets.Images.Paintings.VictorySign.KEY;
     public override void SetDefaults() {
-        Item.useStyle = ItemUseStyleID.Swing;
-        Item.useTurn = true;
-        Item.autoReuse = true;
-        Item.useAnimation = 15;
-        Item.useTime = 10;
+        Item.DefaultToPlaceableTile(ModContent.TileType<VictorySignTile>());
 
         (Item.width, Item.height) = (32, 32);
         Item.sellPrice(0,2,0,0);
         Item.maxStack = Terraria.Item.CommonMaxStack;
         Item.rare = ItemRarityID.Blue;
-        Item.createTile = ModContent.TileType<VictorySignTile>();
-        }
     }
+}

@@ -42,7 +42,7 @@ public sealed class BloodWarden : ModProjectile {
     const float MAX_DISTANCE_FROM_OWNER = 30 * 16;
 
     const int IDLE_ANIMATION_SPEED = 6;
-    const int ATTACK_ANIMATION_SPEED = 3;
+    int ATTACK_ANIMATION_SPEED = 4; // Previously 3, increased as per Iru's suggestion
 
     const int RETARGET_DELAY = 4 * 60;
 

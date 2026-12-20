@@ -16,7 +16,7 @@ public class MaliciousFeederfishItem : ModItem {
     public override void SetDefaults() {
         Item.width = 34;
         Item.height = 34;
-        Item.rare = ItemRarityID.Blue;
+        Item.rare = ItemRarityID.Green;
         Item.value = Item.sellPrice(silver: 75);
     }
 }

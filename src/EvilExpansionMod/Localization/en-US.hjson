@@ -817,6 +817,26 @@ Mods: {
 				DisplayName: Corrupt Ashwood Piano
 				Tooltip: ""
 			}
+
+			CorruptRoseItem: {
+				DisplayName: Cursed Camellia
+				Tooltip:
+					'''
+					Doubles the rate at which Cursed Inferno wears off
+					Bursts open into a tornado of vengeful petals when set ablaze by the Cursed Flame
+					Afterwards, your movement speed is increased and petals are left in your wake
+					'''
+			}
+
+			CrimsonRoseItem: {
+				DisplayName: Bloodboiling Bloom
+				Tooltip:
+					'''
+					Doubles the rate at which Ichor wears off
+					Bursts open into a tornado of explosive petals when drenched in the godly blood
+					Getting hurt whilst under the effect of Ichor triggers additional smaller detonations
+					'''
+			}
 		}
 
 		NPCs: {
@@ -934,6 +954,10 @@ Mods: {
 			ThoughtlessCultist.DisplayName: Thoughtless Cultist
 			PortalKnives.DisplayName: Portal Knives
 			AirBalloonedDevilOWarProjectile.DisplayName: Air Ballooned Devil O War Projectile
+			CorruptRoseExplosion.DisplayName: Corrupt Rose Explosion
+			CorruptRosePetals.DisplayName: Corrupt Rose Petals
+			CrimsonRoseExplosion.DisplayName: Crimson Rose Explosion
+			CrimsonRosePetals.DisplayName: Crimson Rose Petals
 		}
 
 		Biomes: {
@@ -1083,6 +1107,11 @@ Mods: {
 			MeatAxeDebuff: {
 				DisplayName: Cleaved
 				Description: Greatly reduced defense
+			}
+
+			CorruptRoseBuff: {
+				DisplayName: Blazing Sprint
+				Description: Movement speed is increased
 			}
 		}
 

@@ -120,8 +120,8 @@ public class NormalPlanetoidProjectile : ModProjectile {
 
         _timeToNextMoveDecision--;
         if(_timeToNextMoveDecision <= 0) {
-            float targetRangeX = 50f;
-            float targetRangeY = 50f;
+            float targetRangeX = 80f;
+            float targetRangeY = 80f;
             _targetRelativePosition = new Vector2(
                 Main.rand.NextFloat(-targetRangeX, targetRangeX),
                 Main.rand.NextFloat(-targetRangeY, targetRangeY)

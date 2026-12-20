@@ -151,10 +151,11 @@ public class AirBalloonedDevilOWarProjectile : ModProjectile {
     public override void AI() {
         Player player = Main.player[Projectile.owner];
 
-        Vector2 targetPos = player.Center + new Vector2(player.direction * -30f, -player.height / 2f - 32f);
+        //Vector2 targetPos = player.Center + new Vector2(player.direction * -30f, -player.height / 2f - 32f);
+        Vector2 targetPos = player.Center + new Vector2(player.direction * 20f, -player.height / 2f - 40f);
         foreach(var projectile in Main.ActiveProjectiles) {
-            if(player.whoAmI == Projectile.owner && projectile.type == Projectile.type && projectile.whoAmI < Projectile.whoAmI) {
-                targetPos += new Vector2(-32f * player.direction, -8f);
+            if(player.whoAmI == Projectile.owner && projectile.type == ModContent.ProjectileType<InflatableDevilOWarProjectile>() && projectile.Opacity == 1 && projectile.whoAmI < Projectile.whoAmI) {
+                targetPos += new Vector2(-40f * player.direction, -4f); ;
                 break;
             }
         }
@@ -292,7 +293,13 @@ public class AirBalloonedDevilOWarProjectile : ModProjectile {
             }
         }
 
-        var insidesOffset = new Vector2(2, 24 * Projectile.scale).RotatedBy(Projectile.rotation);
+        var insidesOffset = new Vector2(flipped ? -2 : 2, 24 * Projectile.scale).RotatedBy(Projectile.rotation);
+
+        ulong randSeed = Main.TileFrameSeed ^ (ulong)((long)Projectile.position.X << 32 | (long)(uint)Projectile.position.Y); // Don't remove any casts. ok buddy
+        float xx = Utils.RandomInt(ref randSeed, -5, 5) * 0.15f;
+        float yy = Utils.RandomInt(ref randSeed, -10, 1) * 0.35f;
+        var headOffset = new Vector2(0, -14 * Projectile.scale).RotatedBy(Projectile.rotation);
+
         pipeline.DrawTexture(new()
         {
             Texture = insidesTexture,
@@ -302,12 +309,6 @@ public class AirBalloonedDevilOWarProjectile : ModProjectile {
             Origin = insidesTexture.Size() / 2f,
             SpriteEffects = spriteEffects,
         });
-
-        ulong randSeed = Main.TileFrameSeed ^ (ulong)((long)Projectile.position.X << 32 | (long)(uint)Projectile.position.Y); // Don't remove any casts. ok buddy
-        float xx = Utils.RandomInt(ref randSeed, -10, 11) * 0.15f;
-        float yy = Utils.RandomInt(ref randSeed, -10, 1) * 0.35f;
-        var headOffset = new Vector2(0, -14 * Projectile.scale).RotatedBy(Projectile.rotation);
-
 
         pipeline.DrawTexture(new()
         {
@@ -322,7 +323,7 @@ public class AirBalloonedDevilOWarProjectile : ModProjectile {
         pipeline.DrawTexture(new()
         {
             Texture = headTextureGlow,
-            Position = Projectile.Center + new Vector2(xx, yy) + headOffset,
+            Position = Projectile.Center + new Vector2(xx, yy).RotatedBy(Projectile.rotation) + headOffset,
             Color = Color.White, //bro
             Rotation = Projectile.rotation,
             Origin = origin,
@@ -340,11 +341,31 @@ public class AirBalloonedDevilOWarProjectile : ModProjectile {
             SpriteEffects = spriteEffects,
         });
 
+        pipeline.DrawTexture(new() // Drawing the flame again, in front of the balloon, for a more striking flame
+        {
+            Texture = headTextureGlow,
+            Position = Projectile.Center + new Vector2(-xx, yy).RotatedBy(Projectile.rotation) + headOffset,
+            Color = Color.White * 0.3f,
+            Rotation = Projectile.rotation,
+            Origin = origin,
+            SpriteEffects = spriteEffects,
+        });
+
         pipeline.DrawTexture(new()
         {
             Texture = headTextureOverlay,
             Position = Projectile.Center + headOffset,
             Color = lightColor,
+            Rotation = Projectile.rotation,
+            Origin = origin,
+            SpriteEffects = spriteEffects,
+        });
+
+        pipeline.DrawTexture(new() // Drawing the flame again, in front of the balloon, for a more striking flame
+        {
+            Texture = headTextureGlow,
+            Position = Projectile.Center + new Vector2(-2 * xx, yy).RotatedBy(Projectile.rotation) + headOffset,
+            Color = Color.White * 0.25f,
             Rotation = Projectile.rotation,
             Origin = origin,
             SpriteEffects = spriteEffects,

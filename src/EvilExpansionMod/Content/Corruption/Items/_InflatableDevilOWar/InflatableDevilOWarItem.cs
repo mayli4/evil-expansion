@@ -1,4 +1,5 @@
 using EvilExpansionMod.Common.Graphics;
+using EvilExpansionMod.Content.Misc.Items;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
@@ -139,8 +140,8 @@ public class InflatableDevilOWarProjectile : ModProjectile {
 
         Vector2 targetPos = player.Center + new Vector2(player.direction * 20f, -player.height / 2f - 40f);
         foreach(var projectile in Main.ActiveProjectiles) {
-            if(player.whoAmI == Projectile.owner && projectile.type == Projectile.type && projectile.whoAmI < Projectile.whoAmI) {
-                targetPos += new Vector2(-32f * player.direction, -8f);
+            if(player.whoAmI == Projectile.owner && projectile.type == ModContent.ProjectileType<AirBalloonedDevilOWarProjectile>() && projectile.Opacity == 1 && projectile.whoAmI < Projectile.whoAmI) {
+                targetPos += new Vector2(-40f * player.direction, -4f);
                 break;
             }
         }
@@ -260,7 +261,7 @@ public class InflatableDevilOWarProjectile : ModProjectile {
             }
         }
 
-        var insidesOffset = new Vector2(0, 24 * Projectile.scale).RotatedBy(Projectile.rotation);
+        var insidesOffset = new Vector2(flipped ? -3 : 3, 24 * Projectile.scale).RotatedBy(Projectile.rotation);
         pipeline.DrawTexture(new()
         {
             Texture = insidesTexture,

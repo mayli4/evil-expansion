@@ -107,17 +107,17 @@ public class BloodplateHookPlayer : ModPlayer {
                 );
             }
             Projectile.NewProjectile(
-                        Player.GetSource_FromThis(),
-                        Player.Center,
-                        new Microsoft.Xna.Framework.Vector2(0f, 0f),
-                        ModContent.ProjectileType<BloodExplosion>(),
-                        0,
-                        0.5f,
-                        Main.myPlayer,
-                        ai0: 0,
-                        ai1: 0,
-                        ai2: 1
-                        );
+                Player.GetSource_FromThis(),
+                Player.Center,
+                new Microsoft.Xna.Framework.Vector2(0f, 0f),
+                ModContent.ProjectileType<BloodExplosion>(),
+                0,
+                0.5f,
+                Main.myPlayer,
+                ai0: 0,
+                ai1: 0,
+                ai2: 1
+            );
             if(_plateTier == 3) {
                 SoundEngine.PlaySound(SoundID.Item178 with { Volume = 0.8f } with { PitchRange = (-0.8f, -0.6f) }, Player.Center);
                 SoundEngine.PlaySound(SoundID.NPCDeath22 with { Volume = 0.4f } with { PitchRange = (-1.0f, -0.5f) }, Player.Center);
@@ -167,7 +167,7 @@ public class BloodExplosion : ModProjectile {
         Projectile.aiStyle = -1;
         Main.projFrames[Projectile.type] = 7;
     }
-    public override void AI() {
+    public override void OnSpawn(IEntitySource source) {
         if(Projectile.ai[0] == 1) {
             Projectile.hostile = true;
         }
@@ -181,6 +181,8 @@ public class BloodExplosion : ModProjectile {
             Projectile.friendly = false;
         }
         Projectile.scale = Projectile.ai[2];
+    }
+    public override void AI() {
         // Visuals: Create dust explosion effects here
         for(int i = 0; i < 5; i++) {
             Dust.NewDust(

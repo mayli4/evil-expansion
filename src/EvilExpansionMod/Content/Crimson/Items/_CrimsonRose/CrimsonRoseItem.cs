@@ -3,16 +3,25 @@ using EvilExpansionMod.Content.Crimson;
 using EvilExpansionMod.Content.Misc.Items;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
 using System;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
+using EvilExpansionMod.Content.Corruption;
 
 namespace EvilExpansionMod.Content.Crimson;
+
+[AutoloadEquip(EquipType.Face)]
 public class CrimsonRoseItem : ModItem {
+    public static int FaceSlotId { get; private set; }
     public override string Texture => Assets.Images.Crimson.Items.CrimsonRose.CrimsonRose_Item.KEY;
+    public override void SetStaticDefaults() {
+        // Vanilla hair-flower layer (same as Jungle Rose / Nature's Gift), which draws on top of both hair and helmets
+        ArmorIDs.Face.Sets.DrawInFaceFlowerLayer[Item.faceSlot] = true;
+    }
     public override void SetDefaults() {
         Item.width = 30;
         Item.height = 30;
@@ -34,3 +43,4 @@ public class CrimsonRoseItem : ModItem {
             .Register();
     }
 }
+// Note that the glowmask code is in the CorruptRoseItem.cs file

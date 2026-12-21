@@ -829,7 +829,7 @@ Mods: {
 			}
 
 			CrimsonRoseItem: {
-				DisplayName: Bloodboiling Bloom
+				DisplayName: Bloodboil Bloom
 				Tooltip:
 					'''
 					Doubles the rate at which Ichor wears off

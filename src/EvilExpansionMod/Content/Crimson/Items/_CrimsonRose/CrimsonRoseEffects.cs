@@ -24,22 +24,24 @@ internal sealed class CrimsonRosePetals : CorruptRosePetals {
     public override string Texture => Assets.Images.Crimson.Items.CrimsonRose.CrimsonRose_Petals.KEY;
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
         if(settlingTimer <= 6) {
-            SoundEngine.PlaySound(SoundID.DD2_BetsyFireballImpact with { Volume = 0.2f, PitchRange = (1.0f, 1.15f) }, Projectile.Center);
-            SoundEngine.PlaySound(SoundID.NPCDeath22 with { Volume = 0.15f, PitchRange = (0.9f, 1.1f) }, Projectile.Center);
+            SoundEngine.PlaySound(SoundID.DD2_BetsyFireballImpact with { Volume = 0.225f, PitchRange = (0.9f, 1.0f) }, Projectile.Center);
+            SoundEngine.PlaySound(SoundID.NPCDeath22 with { Volume = 0.175f, PitchRange = (0.9f, 1.0f) }, Projectile.Center);
 
             Projectile.NewProjectile(
                 Projectile.GetSource_FromThis(),
                 Projectile.Center,
                 Vector2.Zero,
                 ModContent.ProjectileType<CrimsonRoseExplosion>(),
-                12,
+                25,
                 2f,
                 Main.myPlayer,
                 ai0: 1,
                 ai1: 1,
-                ai2: Main.rand.NextFloat(0.35f, 0.5f)
+                ai2: Main.rand.NextFloat(0.65f, 0.75f)
             );
         }
+        target.AddBuff(BuffID.Ichor, 10 * 60);
+        target.AddBuff(BuffID.OnFire3, 1 * 60);
     }
     public override Color? GetAlpha(Color lightColor) {
         return Color.White * Projectile.Opacity;

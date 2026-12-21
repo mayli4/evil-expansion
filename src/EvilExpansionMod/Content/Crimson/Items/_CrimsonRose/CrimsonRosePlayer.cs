@@ -27,7 +27,7 @@ public class CrimsonRosePlayer : ModPlayer {
 
             // Player has the accessory, has debuff right now, and did not have it last tick
             if(hasIchorNow && !hadIchorLastTick) {
-                IchorInflicted(15);
+                IchorInflicted(15, 1f);
             }
 
             hadIchorLastTick = hasIchorNow;
@@ -42,7 +42,7 @@ public class CrimsonRosePlayer : ModPlayer {
                         Player.Center,
                         upwardVelocity,
                         ModContent.ProjectileType<CrimsonRosePetals>(),
-                        20,
+                        18,
                         7f,
                         Main.myPlayer,
                         ai0: Main.rand.Next(0, 2 + 1),
@@ -56,10 +56,10 @@ public class CrimsonRosePlayer : ModPlayer {
 
     public override void OnHurt(Player.HurtInfo info) {
         if(hasCrimsonRoseAccessory && Player.HasBuff(BuffID.Ichor)) {
-            IchorInflicted(5);
+            IchorInflicted(5 , 0.7f);
         }
     }
-    private void IchorInflicted(int intensity) {
+    private void IchorInflicted(int intensity, float boomModifier) {
         for(int i = 0; i < intensity; i++) {
             Vector2 upwardVelocity = new Vector2(Main.rand.NextFloat(-4f, 4f), Main.rand.NextFloat(-5f, -1f));
             Projectile.NewProjectile(
@@ -67,7 +67,7 @@ public class CrimsonRosePlayer : ModPlayer {
                 Player.Center,
                 upwardVelocity,
                 ModContent.ProjectileType<CrimsonRosePetals>(),
-                25,
+                22,
                 7f,
                 Main.myPlayer,
                 ai0: Main.rand.Next(0, 2 + 1),
@@ -81,7 +81,7 @@ public class CrimsonRosePlayer : ModPlayer {
 
         Projectile.NewProjectile(
             Player.GetSource_FromThis(),
-            Player.Center,
+            Player.Center - Vector2.unitYVector * 16f,
             Vector2.Zero,
             ModContent.ProjectileType<CrimsonRoseExplosion>(),
             150,
@@ -89,7 +89,7 @@ public class CrimsonRosePlayer : ModPlayer {
             Main.myPlayer,
             ai0: 1,
             ai1: 1,
-            ai2: Main.rand.NextFloat(1f, 1f)
+            ai2: 1.35f * boomModifier
         );
 
         //ExplosionProjectile.New(

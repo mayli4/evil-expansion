@@ -10,6 +10,7 @@ using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
+using EvilExpansionMod.Content.Crimson;
 
 namespace EvilExpansionMod.Content.Corruption;
 public class CorruptRosePlayer : ModPlayer {
@@ -42,7 +43,7 @@ public class CorruptRosePlayer : ModPlayer {
                         Player.Center,
                         upwardVelocity,
                         ModContent.ProjectileType<CorruptRosePetals>(),
-                        20,
+                        18,
                         7f,
                         Main.myPlayer,
                         ai0: Main.rand.Next(0, 2 + 1),
@@ -62,7 +63,7 @@ public class CorruptRosePlayer : ModPlayer {
                             Player.Center,
                             upwardVelocity,
                             ModContent.ProjectileType<CorruptRosePetals>(),
-                            20,
+                            18,
                             7f,
                             Main.myPlayer,
                             ai0: Main.rand.Next(0, 2 + 1),
@@ -85,7 +86,7 @@ public class CorruptRosePlayer : ModPlayer {
                 Player.Center,
                 upwardVelocity,
                 ModContent.ProjectileType<CorruptRosePetals>(),
-                25,
+                22,
                 7f,
                 Main.myPlayer,
                 ai0: Main.rand.Next(0, 2 + 1),
@@ -100,7 +101,7 @@ public class CorruptRosePlayer : ModPlayer {
 
         Projectile.NewProjectile(
             Player.GetSource_FromThis(),
-            Player.Center,
+            Player.Center - Vector2.unitYVector * 16f,
             Vector2.Zero,
             ModContent.ProjectileType<CorruptRoseExplosion>(),
             150,
@@ -108,7 +109,7 @@ public class CorruptRosePlayer : ModPlayer {
             Main.myPlayer,
             ai0: 1,
             ai1: 0,
-            ai2: Main.rand.NextFloat(1f, 1f)
+            ai2: 1.35f
         );
 
         //ExplosionProjectile.New(
@@ -122,5 +123,29 @@ public class CorruptRosePlayer : ModPlayer {
         //    friendly: true,
         //    hostile: false
         //);
+    }
+    public override void TransformDrawData(ref PlayerDrawSet drawInfo) {
+        if(drawInfo.drawPlayer.dead || drawInfo.shadow != 0f)
+            return;
+
+        int corruptSlot = ModContent.GetInstance<CorruptRoseItem>().Item.faceSlot;
+        int crimsonSlot = ModContent.GetInstance<CrimsonRoseItem>().Item.faceSlot;
+
+        if(drawInfo.drawPlayer.face != corruptSlot && drawInfo.drawPlayer.face != crimsonSlot)
+            return;
+
+        Texture2D corruptTex = TextureAssets.AccFace[corruptSlot].Value;
+        Texture2D crimsonTex = TextureAssets.AccFace[crimsonSlot].Value;
+
+        float immuneAlphaMultiplier = (255f - drawInfo.drawPlayer.immuneAlpha) / 255f;
+
+        for(int i = drawInfo.DrawDataCache.Count - 1; i >= 0; i--) {
+            DrawData data = drawInfo.DrawDataCache[i];
+            if(data.texture == corruptTex || data.texture == crimsonTex) {
+                data.color = Color.White * immuneAlphaMultiplier;
+                drawInfo.DrawDataCache[i] = data;
+                break;
+            }
+        }
     }
 }

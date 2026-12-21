@@ -30,19 +30,19 @@ public class CorruptRosePetals : ModProjectile {
     private Color primaryColor = Color.YellowGreen;
     private Color secondaryColor = Color.Green;
 
-    float maxDetectRadius = 16 * 30f;
+    float maxDetectRadius = 16 * 50f;
     float projSpeed = 16f;
     public override void SetDefaults() {
-        Projectile.width = Projectile.height = 18; // Unsure if this is 18 or 20.
+        Projectile.width = Projectile.height = 18;
         Projectile.alpha = 0;
         Projectile.DamageType = DamageClass.Default;
         Projectile.knockBack = 0f;
         Projectile.tileCollide = true;
         Projectile.ignoreWater = true;
         Projectile.timeLeft = 600;
-        Projectile.penetrate = 8;
+        Projectile.penetrate = 12;
         Projectile.usesLocalNPCImmunity = true;
-        Projectile.localNPCHitCooldown = 18;
+        Projectile.localNPCHitCooldown = 24;
 
         Projectile.friendly = true;
 
@@ -51,17 +51,18 @@ public class CorruptRosePetals : ModProjectile {
     }
     public override void OnSpawn(IEntitySource source) {
         readingFrameOffset = 5 * (int)Projectile.ai[0]; // 0 = top, 1 = middle, 2 = bottom
+        Projectile.frame = readingFrameOffset;
 
         if (Projectile.ai[1] == 1) {
             dustType = DustID.Torch;
             primaryColor = Color.Orange;
             secondaryColor = Color.Red;
-            float maxDetectRadius = 16 * 2.5f;
-            float projSpeed = 16f;
-            Projectile.penetrate = 6;
+            maxDetectRadius = 16 * 8f;
+            projSpeed = 16f;
+            Projectile.penetrate = 4;
         }
 
-        MaxTimeLeft = Main.rand.Next(60 * 4, 60 * 10);
+        MaxTimeLeft = Main.rand.Next(60 * 4, 60 * 12);
         Projectile.timeLeft = MaxTimeLeft;
 
         Projectile.scale = Projectile.ai[2];
@@ -71,58 +72,53 @@ public class CorruptRosePetals : ModProjectile {
         }
     }
     public override bool OnTileCollide(Vector2 oldVelocity) {
-        float slowFactor = 0.15f;
+        settlingTimer++;
+        settlingTimer++;
+        Projectile.velocity *= 0.8f; // Slowdown
 
-        if(Projectile.velocity.X != oldVelocity.X) {
-            Projectile.velocity.X = -oldVelocity.X * slowFactor;
-        }
-
-        if(Projectile.velocity.Y != oldVelocity.Y) {
-            Projectile.velocity.Y = oldVelocity.Y * slowFactor;
-        }
-        if(Math.Abs(Projectile.velocity.X) < slowFactor || Math.Abs(Projectile.velocity.X) < slowFactor) {
-            settlingTimer++;
-            Projectile.velocity *= 0f;
-        }
-        Projectile.velocity *= 0.8f;
-
-        if(settlingTimer >= 15 && settlingTimer <= 30) {
+        if(settlingTimer >= 3 && settlingTimer <= 9) { // Sink into the ground
             Projectile.velocity.Y = 0.2f;
+            Projectile.velocity.X *= 0.5f;
         }
-        //Main.NewText("settlingTimer" + settlingTimer, Microsoft.Xna.Framework.Color.White);
+        if(settlingTimer >= 60 * 3 && Projectile.timeLeft > 60) { // Despawn after 3 seconds
+            Projectile.timeLeft = 60;
+        }
+        Main.NewText("settlingTimer" + settlingTimer, Microsoft.Xna.Framework.Color.White);
         return false;
     }
     private int swayTimer;
     public override void AI() {
         AnimateProjectile();
+
         Lighting.AddLight(Projectile.Center, 0.1f, 0.05f, 0.0f);
         //Main.NewText("Projectile.Opacity" + Projectile.Opacity, Microsoft.Xna.Framework.Color.White);
         //Main.NewText("Projectile.Center" + Projectile.Center, Microsoft.Xna.Framework.Color.White);
 
-        if(settlingTimer >= 60 * 3 && Projectile.timeLeft > 60) {
-            Projectile.timeLeft = 60;
-        }
-
         if(Projectile.timeLeft <= 60f) {
             Projectile.Opacity = MathHelper.Lerp(1, 0, (60f - Projectile.timeLeft) / 60f); // Timeleft = 60, Opacity = 1, Timeleft = 0, Opacity = 0,
         }
-        else if(Projectile.alpha > 0) {
+        else if(Projectile.alpha > 0 && settlingTimer <= 0) {
             Projectile.alpha -= 5;
             Projectile.velocity.X += Main.rand.NextFloat(-0.1f, 0.1f);
         }
+        if(settlingTimer <= 0) {
+            if(Projectile.velocity.Y < 2.5f) {
+                Projectile.velocity.Y += 0.05f;
+            }
 
-        if(Projectile.velocity.Y < 2.5f && settlingTimer <= 0) {
-            Projectile.velocity.Y += 0.05f;
+            swayTimer++;
+            Vector2 perpendicular = Projectile.velocity.SafeNormalize(Vector2.UnitX).RotatedBy(MathHelper.PiOver2);
+            float sway = MathF.Sin(swayTimer * 0.08f) * 0.08f;
+            Projectile.velocity += perpendicular * sway;
+            Projectile.velocity.X += Main.windSpeedCurrent * 0.07f;
+
+            if(Main.rand.NextBool(10)) {
+                DustAndParticles();
+            }
         }
-
-        swayTimer++;
-        Vector2 perpendicular = Projectile.velocity.SafeNormalize(Vector2.UnitX).RotatedBy(MathHelper.PiOver2);
-        float sway = MathF.Sin(swayTimer * 0.08f) * 0.08f;
-        Projectile.velocity += perpendicular * sway;
-        Projectile.velocity.X += Main.windSpeedCurrent * 0.07f;
-        
-        if(settlingTimer >= 20) {
-            Projectile.rotation = MathHelper.Lerp(Projectile.rotation, MathHelper.ToRadians(135), 0.8f);
+        if(settlingTimer > 0) {
+            //Projectile.rotation = Utils.AngleLerp(Projectile.rotation, MathHelper.ToRadians(135), 0.8f);
+            Projectile.rotation = MathHelper.ToRadians(135);
         }
         else if(Projectile.velocity.Y < 0) {
             Projectile.rotation = Projectile.velocity.ToRotation() - MathHelper.PiOver4;
@@ -131,7 +127,7 @@ public class CorruptRosePetals : ModProjectile {
             Projectile.rotation += (Projectile.velocity.ToRotation() - MathHelper.PiOver4) * 0.1f;
         }
 
-        if(MaxTimeLeft - Projectile.timeLeft > 60f * 1 && settlingTimer <= 6) { // Projectile has existed for a bit
+        if(MaxTimeLeft - Projectile.timeLeft > 60f * 1 && settlingTimer <= 0) { // Projectile has existed for a bit
             NPC targetNPC = FindClosestNPC(maxDetectRadius);
             if(targetNPC != null) {
                 Vector2 toTarget = targetNPC.Center - Projectile.Center;
@@ -143,10 +139,6 @@ public class CorruptRosePetals : ModProjectile {
                 Projectile.velocity = Vector2.Lerp(Projectile.velocity, desiredVelocity, turnSpeed); // Swerve to hit target
                 //Projectile.velocity = (Projectile.velocity * Main.rand.NextFloat(15.5f, 15.7f) + desiredVelocity) / 16f; // Swerve to hit target
             }
-        }
-
-        if(Main.rand.NextBool(10) && settlingTimer <= 0) {
-            DustAndParticles();
         }
     }
     private void DustAndParticles() {
@@ -216,7 +208,7 @@ public class CorruptRosePetals : ModProjectile {
     }
     private const int FrameCount = 5;
     private void AnimateProjectile() {
-        int frameDuration = 3 - (int)(Projectile.velocity.ToRotation() - MathHelper.PiOver4);
+        int frameDuration = 3 - (int)Projectile.velocity.Length();
         if(settlingTimer <= 6) {
             Projectile.frameCounter++;
             if(Projectile.frameCounter >= frameDuration) {
@@ -249,7 +241,7 @@ public class CorruptRosePetals : ModProjectile {
 public class CorruptRoseExplosion : ModProjectile {
     public override string Texture => Assets.Images.Corruption.Items.CorruptRose.CorruptRose_Explosion.KEY;
     private int dustType1 = DustID.CursedTorch;
-    private int dustType2 = DustID.Corruption;
+    private int dustType2 = DustID.Demonite;
     public override void SetDefaults() {
         Projectile.width = 52;
         Projectile.height = 52;
@@ -287,25 +279,25 @@ public class CorruptRoseExplosion : ModProjectile {
         // Visuals: Create dust explosion effects here
         for(int i = 0; i < 6; i++) {
             Vector2 direction = Main.rand.NextVector2CircularEdge(1f, 1f) * Projectile.ai[2];
-            float speed = Main.rand.NextFloat(2f, 8f) * Projectile.ai[2];
+            float speed = Main.rand.NextFloat(1.5f, 6f) * Projectile.ai[2];
             Dust dust = Dust.NewDustPerfect(
                 Projectile.Center + direction * 12f,
                 dustType1,
                 direction * speed,
                 default,
                 default,
-                Main.rand.NextFloat(0.8f, 2f) * Projectile.ai[2]
+                Main.rand.NextFloat(0.8f, 1.8f) * Projectile.ai[2]
             );
             dust.noGravity = true;
             Vector2 direction2 = Main.rand.NextVector2CircularEdge(1f, 1f) * Projectile.ai[2];
-            float speed2 = Main.rand.NextFloat(2f, 12f) * Projectile.ai[2];
+            float speed2 = Main.rand.NextFloat(1.5f, 10f) * Projectile.ai[2];
             Dust dust2 = Dust.NewDustPerfect(
                 Projectile.Center + direction * 12f,
                 dustType2,
-                direction * speed,
+                direction * speed * (dustType2 == DustID.Demonite ? 0.5f : 1f),
                 default,
                 default,
-                Main.rand.NextFloat(0.8f, 1.5f) * Projectile.ai[2]
+                Main.rand.NextFloat(0.8f, 1.2f) * Projectile.ai[2]
             );
             dust2.noGravity = true;
         }

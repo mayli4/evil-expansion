@@ -62,13 +62,14 @@ public class PusImpNPC : ModNPC {
         NPC.noGravity = false;
         NPC.knockBackResist = 0f;
         NPC.friendly = false;
-        NPC.damage = 20;
+        NPC.damage = 40;
         NPC.behindTiles = true;
 
         NPC.HitSound = SoundID.NPCHit13;
         NPC.DeathSound = SoundID.NPCDeath19;
 
         SpawnModBiomes = [ModContent.GetInstance<UnderworldCrimsonBiome>().Type];
+        NPC.npcSlots = 0.2f;
 
         NPC.buffImmune[BuffID.Ichor] = true;
         NPC.buffImmune[BuffID.OnFire] = true;
@@ -111,10 +112,26 @@ public class PusImpNPC : ModNPC {
                 dust.velocity *= Main.rand.NextFloat(0.5f, 3f);
                 dust.noGravity = true;
             }
+            for(int i = 0; i < 50; i++) {
+                Dust dust2 = Dust.NewDustDirect(
+                    NPC.position,
+                    NPC.width,
+                    NPC.height,
+                    DustID.Dirt,
+                    0f,
+                    0f,
+                    Main.rand.Next(20, 200),
+                    default,
+                    Main.rand.NextFloat(0.5f, 1.2f)
+                );
+                dust2.velocity *= Main.rand.NextFloat(0.5f, 3f);
+            }
         }
 
     }
     public override void AI() {
+        Lighting.AddLight(NPC.Center, 0.2f, 0.2f, 0f);
+
         NPC.TargetClosest();
         if(Target.dead || !Target.active || Vector2.Distance(NPC.Center, Target.Center) > 1500f) {
             NPC.velocity.X = 0;
@@ -143,7 +160,6 @@ public class PusImpNPC : ModNPC {
 
     private void Spitting() {
         Timer++;
-
         if(Timer == spit_time / 2) {
             var numberOfGlobs = Main.rand.Next(1, 4);
             var mouthPosition = NPC.Center + new Vector2(NPC.direction * 10, -5);
@@ -157,14 +173,14 @@ public class PusImpNPC : ModNPC {
                     mouthPosition,
                     vel,
                     ModContent.ProjectileType<PusGlob>(),
-                    (int) (35 * difficultyScaler),
+                    (int)45 / 2,
                     3f,
                     Main.myPlayer,
                     ai2: Main.rand.NextFloat(0.5f, 1f)
                 );
 
                 for(var j = 0; j < 3; j++) {
-                    Dust.NewDustPerfect(mouthPosition + Main.rand.NextVector2Unit() * 5f, DustID.IchorTorch, vel * Main.rand.NextFloat(0.01f, 0.5f), default, default, Main.rand.NextFloat(0.01f, 0.5f));
+                    Dust.NewDustPerfect(mouthPosition + Main.rand.NextVector2Unit() * 5f, DustID.IchorTorch, vel * Main.rand.NextFloat(0.01f, 0.5f), default, default, Main.rand.NextFloat(0.5f, 0.8f));
                 }
             }
             SoundEngine.PlaySound(SoundID.NPCDeath13 with { Pitch = Main.rand.NextFloat(0.5f, 0.8f) }, NPC.Center);
@@ -179,14 +195,44 @@ public class PusImpNPC : ModNPC {
         Timer++;
         NPC.velocity.X = 0;
 
-        if(Timer >= Main.rand.Next(120, 240) * difficultyScaler) { // Attacks and moves twice as fast on expert+
+        NPC.TargetClosest(true);
+        NPC.spriteDirection = NPC.direction;
+
+        if(Main.rand.NextBool(5)) {
+            Dust dust = Dust.NewDustDirect(
+                NPC.position,
+                NPC.width,
+                NPC.height,
+                DustID.Dirt,
+                0f,
+                0f,
+                Main.rand.Next(20, 200),
+                default,
+                Main.rand.NextFloat(0.5f, 2f)
+            );
+            dust.velocity *= Main.rand.NextFloat(0.5f, 3f);
+            dust.noGravity = true;
+        }
+
+        if(Timer >= Main.rand.Next(120, 180) * difficultyScaler) { // Attacks and moves twice as fast on expert+
             var canAttack = attackCooldownTimer <= 0;
             var canTeleport = teleportCooldownTimer <= 0;
             var lineOfSight = Collision.CanHitLine(NPC.position, NPC.width, NPC.height, Target.position, Target.width, Target.height);
 
-            if(canAttack && lineOfSight && Main.rand.NextBool(2)) {
-                ChangeState(State.Spitting);
-                attackCooldownTimer = spit_cooldown;
+            // Telegraph / gulp
+            if(attackCooldownTimer <= 60 && lineOfSight && Main.rand.NextBool(2)) {
+                var mouthPosition = NPC.Center + new Vector2(NPC.direction * 10, -5);
+                var vel = Helper.InitialVelocityRequiredToHitPosition(NPC.Center, Target.Center, 0.5f, 10f) * Main.rand.NextFloat(0.9f, 1.1f);
+                vel = vel.RotatedBy(Main.rand.NextFloat(-MathHelper.Pi / 30, MathHelper.Pi / 30));
+                for(var j = 0; j < 5; j++) {
+                    Dust.NewDustPerfect(mouthPosition + Main.rand.NextVector2Unit() * 5f, DustID.Smoke, vel * Main.rand.NextFloat(0.1f, 0.5f), default, default, Main.rand.NextFloat(0.7f, 1f));
+                }
+                SoundEngine.PlaySound(SoundID.Item3 with { Pitch = Main.rand.NextFloat(-1f, -0.5f), Volume = Main.rand.NextFloat(0.4f, 0.6f) }, NPC.Center);
+
+                if(canAttack && lineOfSight && Main.rand.NextBool(2)) {
+                    ChangeState(State.Spitting);
+                    attackCooldownTimer = spit_cooldown;
+                }
             }
             else if(canTeleport) {
                 ChangeState(State.Disintegrating);
@@ -227,24 +273,47 @@ public class PusImpNPC : ModNPC {
 
         while(attempts < 50 && !foundSpot) {
             attempts++;
-            float teleportX = Target.Center.X + Main.rand.NextFloat(-teleport_range * 1, teleport_range * 1);
-            float teleportY = Target.position.Y;
+            int tileX = (int)((Target.Center.X + Main.rand.NextFloat(-teleport_range, teleport_range)) / 16f);
+            int tileY = (int)(Target.Center.Y / 16f) - 10; // 10 tiles above player
 
-            var tileX = (int)(teleportX / 16f);
-            var tileY = (int)(teleportY / 16f);
+            for(int i = 0; i < 30; i++) {
+                int floorY = tileY + i;
+                if(!WorldGen.InWorld(tileX, floorY, 20)) break;
 
-            for(int i = 0; i < 20; i++) {
-                if(WorldGen.InWorld(tileX, tileY + i)
-                   && Main.tile[tileX, tileY + i].HasTile
-                   && Main.tileSolid[Main.tile[tileX, tileY + i].TileType]
-                   && Main.tile[tileX, tileY + i].LiquidAmount == 0) {
-                    teleportPosition = new Vector2(tileX * 16f + NPC.width / 2, (tileY + i) * 16f - NPC.height);
+                Tile floor = Main.tile[tileX, floorY];
+                if(floor.HasUnactuatedTile && Main.tileSolid[floor.TileType]) {
+                    Vector2 candidatePos = new Vector2(tileX * 16f + 8f - NPC.width / 2f, floorY * 16f - NPC.height);
+                    bool hasSpace = !Collision.SolidCollision(candidatePos - new Vector2(0, 64), NPC.width, NPC.height + 64);
+                    bool noLava = !Collision.WetCollision(candidatePos, NPC.width, NPC.height);
 
-                    foundSpot = true;
+                    if(hasSpace && noLava) {
+                        teleportPosition = candidatePos;
+                        foundSpot = true;
+                    }
                     break;
                 }
             }
         }
+        //while(attempts < 50 && !foundSpot) {
+        //    attempts++;
+        //    float teleportX = Target.Center.X + Main.rand.NextFloat(-teleport_range * 1, teleport_range * 1);
+        //    float teleportY = Target.position.Y;
+
+        //    var tileX = (int)(teleportX / 16f);
+        //    var tileY = (int)(teleportY / 16f);
+
+        //    for(int i = 0; i < 20; i++) {
+        //        if(WorldGen.InWorld(tileX, tileY + i)
+        //           && Main.tile[tileX, tileY + i].HasTile
+        //           && Main.tileSolid[Main.tile[tileX, tileY + i].TileType]
+        //           && Main.tile[tileX, tileY + i].LiquidAmount == 0) {
+        //            teleportPosition = new Vector2(tileX * 16f + NPC.width / 2, (tileY + i) * 16f - NPC.height);
+
+        //            foundSpot = true;
+        //            break;
+        //        }
+        //    }
+        //}
 
         if(foundSpot) {
             NPC.position = teleportPosition;

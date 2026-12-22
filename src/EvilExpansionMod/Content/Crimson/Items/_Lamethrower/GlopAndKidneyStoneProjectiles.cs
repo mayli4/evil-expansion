@@ -96,7 +96,27 @@ public class Glop : ModProjectile, IPreDrawEverythingBulk<Glop> {
                     Projectile.frame = 8;
                 }
         }
-
+        Dust dust = Dust.NewDustDirect(
+            Projectile.position,
+            Projectile.width,
+            Projectile.height,
+            DustID.Torch,
+            Projectile.velocity.X * 0f,
+            Projectile.velocity.Y * 0f,
+            Alpha: Main.rand.Next(255, 255),
+            Scale: Main.rand.NextFloat(0.1f, 0.7f)
+        );
+        dust.noGravity = true; // Set to false if you want droplets to drip downward
+        Dust dust2 = Dust.NewDustDirect(
+            Projectile.position,
+            Projectile.width,
+            Projectile.height,
+            DustID.BloodWater,
+            Projectile.velocity.X * 0f,
+            Projectile.velocity.Y * 0f,
+            Alpha: Main.rand.Next(0, 255),
+            Scale: Main.rand.NextFloat(0.7f, 1f)
+        );
     }
     public void PreDrawEverythingBulk(ReadOnlySpan<Glop> entities) {
         using var pipeline = new RenderPipeline(Graphics.PreDrawNPCsQueue, 0.5f, Graphics.WorldTransformMatrix);
@@ -111,6 +131,11 @@ public class Glop : ModProjectile, IPreDrawEverythingBulk<Glop> {
             if(entity.trailPositions is null || entity.trailPositions.Length < 1) continue;
 
             var lightColor = Lighting.GetColor(proj.Center.ToTileCoordinates());
+            Vector4 lightVec = lightColor.ToVector4();
+
+            Color litColor1 = new Color(new Color(133, 8, 0).ToVector4() * lightVec);
+            Color litColor2 = new Color(new Color(141, 73, 40).ToVector4() * lightVec);
+
             var source = new Vector4(0f, proj.frame * frameHeight, texture.Width, frameHeight);
             var origin = new Vector2(source.Z, source.W) / 2f;
 
@@ -121,14 +146,14 @@ public class Glop : ModProjectile, IPreDrawEverythingBulk<Glop> {
                     trailEffect,
                     ("uTime", 0.0075f * Main.GameUpdateCount + proj.whoAmI * 34.432f),
                     ("uStepY", 0.176f),
-                    ("uColor1", new Color(133, 8, 0)),
-                    ("uColor2", new Color(141, 73, 40)),
+                    ("uColor1", litColor1),
+                    ("uColor2", litColor2),
                     ("uStepColor", 0.1f), // Previously 0.07f
                     ("uScale", 6f))
                 .DrawTrail(
                     entity.trailPositions,
                     10f * proj.scale,
-                    lightColor,
+                    lightColor * 0.75f,
                     trailEffect)
                 .DrawTexture(new()
                 {
@@ -224,6 +249,7 @@ public class KidneyStone : ModProjectile{
         }
     }
     public override void AI() {
+        Lighting.AddLight(Projectile.Center, 0.3f, 0.3f, 0f);
         //if(Projectile.velocity.Y > 0) { Projectile.velocity.Y *= 1.03f; }
         Projectile.velocity.Y += gravityBuilding;
         gravityBuilding += 0.005f;
@@ -350,6 +376,7 @@ public class PusDeath : ModProjectile {
         }
     }
     public override void AI() {
+        Lighting.AddLight(Projectile.Center, 0.3f, 0.3f, 0f);
         AnimateProjectile();
     }
     private const int FrameCount = 5;

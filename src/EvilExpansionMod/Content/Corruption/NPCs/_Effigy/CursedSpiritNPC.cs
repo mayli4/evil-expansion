@@ -126,11 +126,12 @@ public sealed class CursedSpiritNPC : ModNPC {
         NPC.noGravity = true;
         NPC.knockBackResist = 0.05f;
         NPC.friendly = false;
-        NPC.damage = 50;
+        NPC.damage = 35;
 
         NPC.HitSound = SoundID.NPCHit23;
 
         SpawnModBiomes = [ModContent.GetInstance<UnderworldCorruptionBiome>().Type];
+        NPC.npcSlots = 2f;
 
         NPC.buffImmune[BuffID.CursedInferno] = true;
         NPC.buffImmune[BuffID.OnFire] = true;
@@ -141,7 +142,7 @@ public sealed class CursedSpiritNPC : ModNPC {
     }
 
     public override float SpawnChance(NPCSpawnInfo spawnInfo) {
-        return spawnInfo.Player.InModBiome<UnderworldCorruptionBiome>() ? 0.20f : 0;
+        return spawnInfo.Player.InModBiome<UnderworldCorruptionBiome>() ? 0.1f : 0;
     }
 
     public override void ModifyNPCLoot(NPCLoot npcLoot) {
@@ -181,6 +182,7 @@ public sealed class CursedSpiritNPC : ModNPC {
                 {
                     DashDirection = Vector2.Zero,
                 };
+                NPC.damage = (int)(45 * DifficultyScaler);
                 SetState(RamState.FlyAround);
                 break;
         }
@@ -363,7 +365,7 @@ public sealed class CursedSpiritNPC : ModNPC {
                         ExplosionProjectile.New(
                             NPC.GetSource_Death(),
                             NPC.Center,
-                            (int)(NPC.damage * 1.5 / DifficultyScaler),
+                            (int)(150 / 2),
                             Color.Yellow,
                             Color.LightGoldenrodYellow,
                             size: ExplosionRange,
@@ -409,7 +411,7 @@ public sealed class CursedSpiritNPC : ModNPC {
                 NPC.velocity *= 0.98f;
 
                 if(Timer == 10) {
-                    SoundEngine.PlaySound(SoundID.DD2_BetsyFlameBreath with { Pitch = Main.rand.NextFloat(-1f, -0.5f), Volume = 0.4f }, NPC.Center);
+                    SoundEngine.PlaySound(SoundID.Item20 with { Pitch = Main.rand.NextFloat(-1f, -0.5f), Volume = 0.4f }, NPC.Center);
                 }
 
                 Dust.NewDust(
@@ -442,8 +444,7 @@ public sealed class CursedSpiritNPC : ModNPC {
                         NPC.Center,
                         new Microsoft.Xna.Framework.Vector2(0f, 0f),
                         ModContent.ProjectileType<SpiritContactExplosion>(),
-                        (int)(NPC.damage * 0.5 / DifficultyScaler),
-                        //For the projectile damage, I have no idea why it deals double the value of the damage given by the above equation! Compensate in equation
+                        (int)(50 / 2),
                         0.5f,
                         Main.myPlayer,
                         ai0: 1,
@@ -539,7 +540,7 @@ public sealed class CursedSpiritNPC : ModNPC {
                     NPC.Center,
                     velocity.RotatedBy(Math.PI * Main.rand.NextFloat(0.015f, 0.03f) * i),
                     ModContent.ProjectileType<SpiritFireball>(),
-                    20,
+                    50 / 2,
                     0.3f
                 );
             }
@@ -682,7 +683,7 @@ public sealed class CursedSpiritNPC : ModNPC {
                             NPC.Center,
                             new Vector2(0f, 0f),
                             ModContent.ProjectileType<SpiritContactExplosion>(),
-                            (int)(NPC.damage * 0.4 / DifficultyScaler),
+                            (int)(40 / 2),
                             //For the projectile damage, I have no idea why it deals double the value of the damage given by the above equation! Compensate in equation 
                             0.5f,
                             Main.myPlayer,

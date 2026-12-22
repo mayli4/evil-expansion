@@ -65,6 +65,7 @@ public class MarrowEyeNPC : ModNPC {
         NPC.DeathSound = SoundID.NPCDeath1;
 
         SpawnModBiomes = [ModContent.GetInstance<UnderworldCrimsonBiome>().Type];
+        NPC.npcSlots = 0.5f;
 
         NPC.buffImmune[BuffID.Ichor] = true;
         NPC.buffImmune[BuffID.OnFire] = true;
@@ -74,7 +75,31 @@ public class MarrowEyeNPC : ModNPC {
         BannerItem = ModContent.ItemType<MarrowEyeBannerItem>();
     }
 
-    public override float SpawnChance(NPCSpawnInfo spawnInfo) => spawnInfo.Player.InModBiome<UnderworldCrimsonBiome>() ? 0.2f : 0;
+    public override float SpawnChance(NPCSpawnInfo spawnInfo) {
+        if(!spawnInfo.Player.InModBiome<UnderworldCrimsonBiome>())
+            return 0f;
+
+        // Main.UnderworldLayer is the top boundary of the Underworld (~200 tiles from the bottom)
+        // Main.maxTilesY - 40 is roughly where the bottom lava/ash floor sits
+        int minSpawnY = Main.UnderworldLayer + 45;
+        if(spawnInfo.SpawnTileY < minSpawnY)
+            return 0f;
+
+        // Ensure there is open headroom above the spawn spot so the player can engage it
+        // "y" is the number of tiles above the spawn spot
+        for(int y = 1; y <= 5; y++) {
+            Tile aboveTile = Framing.GetTileSafely(spawnInfo.SpawnTileX, spawnInfo.SpawnTileY - y);
+            if(aboveTile.HasUnactuatedTile && Main.tileSolid[aboveTile.TileType]) {
+                return 0f;
+            }
+        }
+
+        //// Lowered chance in ruined structures
+        //Tile spawnTile = Framing.GetTileSafely(spawnInfo.SpawnTileX, spawnInfo.SpawnTileY + 1);
+        //if(spawnTile.WallType == WallID.ObsidianBrickUnsafe || spawnTile.WallType == WallID.HellstoneBrickUnsafe)
+        //    return 0.01f;
+        return 0.25f;
+    }
 
     public override void ModifyNPCLoot(NPCLoot npcLoot) {
         npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<BoneSlicesItem>(), 1, 1, 4));

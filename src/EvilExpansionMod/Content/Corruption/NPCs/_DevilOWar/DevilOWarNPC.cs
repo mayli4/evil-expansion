@@ -72,6 +72,7 @@ public sealed class DevilOWarNPC : ModNPC {
         NPC.DeathSound = SoundID.NPCDeath64;
 
         SpawnModBiomes = [ModContent.GetInstance<UnderworldCorruptionBiome>().Type];
+        NPC.npcSlots = 2f;
 
         NPC.buffImmune[BuffID.CursedInferno] = true;
         NPC.buffImmune[BuffID.OnFire] = true;

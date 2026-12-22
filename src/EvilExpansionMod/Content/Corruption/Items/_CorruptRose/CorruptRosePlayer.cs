@@ -125,27 +125,27 @@ public class CorruptRosePlayer : ModPlayer {
         //);
     }
     public override void TransformDrawData(ref PlayerDrawSet drawInfo) {
-        if(drawInfo.drawPlayer.dead || drawInfo.shadow != 0f)
-            return;
+        //if(drawInfo.drawPlayer.dead || drawInfo.shadow != 0f)
+        //    return;
 
-        int corruptSlot = ModContent.GetInstance<CorruptRoseItem>().Item.faceSlot;
-        int crimsonSlot = ModContent.GetInstance<CrimsonRoseItem>().Item.faceSlot;
+        //int corruptSlot = ModContent.GetInstance<CorruptRoseItem>().Item.faceSlot;
+        //int crimsonSlot = ModContent.GetInstance<CrimsonRoseItem>().Item.faceSlot;
 
-        if(drawInfo.drawPlayer.face != corruptSlot && drawInfo.drawPlayer.face != crimsonSlot)
-            return;
+        //if(drawInfo.drawPlayer.face != corruptSlot && drawInfo.drawPlayer.face != crimsonSlot)
+        //    return;
 
-        Texture2D corruptTex = TextureAssets.AccFace[corruptSlot].Value;
-        Texture2D crimsonTex = TextureAssets.AccFace[crimsonSlot].Value;
+        //Texture2D corruptTex = TextureAssets.AccFace[corruptSlot].Value;
+        //Texture2D crimsonTex = TextureAssets.AccFace[crimsonSlot].Value;
 
-        float immuneAlphaMultiplier = (255f - drawInfo.drawPlayer.immuneAlpha) / 255f;
+        //float immuneAlphaMultiplier = (255f - drawInfo.drawPlayer.immuneAlpha) / 255f;
 
-        for(int i = drawInfo.DrawDataCache.Count - 1; i >= 0; i--) {
-            DrawData data = drawInfo.DrawDataCache[i];
-            if(data.texture == corruptTex || data.texture == crimsonTex) {
-                data.color = Color.White * immuneAlphaMultiplier;
-                drawInfo.DrawDataCache[i] = data;
-                break;
-            }
-        }
+        //for(int i = drawInfo.DrawDataCache.Count - 1; i >= 0; i--) {
+        //    DrawData data = drawInfo.DrawDataCache[i];
+        //    if(data.texture == corruptTex || data.texture == crimsonTex) {
+        //        data.color = Color.White * immuneAlphaMultiplier;
+        //        drawInfo.DrawDataCache[i] = data;
+        //        break;
+        //    }
+        //}
     }
 }

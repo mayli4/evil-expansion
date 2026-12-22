@@ -130,14 +130,16 @@ public class PusBottleNPC : ModNPC {
             Projectile.NewProjectile(
                 NPC.GetSource_FromThis(),
                 shootPosition,
-                velocity * Main.rand.NextFloat(0.75f, Main.expertMode ? 2.5f : 1.75f),
+                velocity * Main.rand.NextFloat(0.75f, Main.expertMode ? 2.75f : 2f),
                 ModContent.ProjectileType<PusGlob>(),
                 //(int) ( (ParentNPCID != -1 && Main.npc[ParentNPCID].active ? Main.npc[ParentNPCID].damage * 1f : 10) * (Main.expertMode ? 0.5f : 1f) ),
                 (int) (66 * (Main.expertMode ? 0.5f : 1f)),
                 0.5f,
                 Main.myPlayer,
-                ai2: Main.rand.NextFloat(1.5f, 2f)
+                ai2: Main.rand.NextFloat(1.5f, 1.75f)
             );
+            Dust.NewDustPerfect(shootPosition + Main.rand.NextVector2Unit() * 5f, DustID.IchorTorch, velocity * Main.rand.NextFloat(0.01f, 0.5f), default, default, Main.rand.NextFloat(0.5f, 0.8f));
+            Dust.NewDustPerfect(shootPosition + Main.rand.NextVector2Unit() * 5f, DustID.Dirt, velocity * Main.rand.NextFloat(0.5f, 1f), default, default, Main.rand.NextFloat(0.5f, 1f));
         }
         for(int i = 0; i < Main.rand.NextFloat(2f, 4f); i++) {
             Dust.NewDustPerfect(

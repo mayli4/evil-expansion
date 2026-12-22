@@ -116,7 +116,7 @@ public class PortalKnives : ModProjectile {
         if(Projectile.position.Y < Main.MouseWorld.Y) abovePlayer = true;
     }
     public override void AI() {
-        if(Projectile.timeLeft < 60 * 2 ||
+        if(Projectile.timeLeft < 60 * 5 ||
             (leftOfPlayer && Projectile.position.X > Main.MouseWorld.X ||
             !leftOfPlayer && Projectile.position.X < Main.MouseWorld.X) &&
             (abovePlayer && Projectile.position.Y > Main.MouseWorld.Y ||
@@ -127,7 +127,7 @@ public class PortalKnives : ModProjectile {
         //Main.NewText("Projectile.position.Y " + Projectile.position.Y, Microsoft.Xna.Framework.Color.White);
         //Main.NewText("Main.MouseWorld.Y" + Main.MouseWorld.Y, Microsoft.Xna.Framework.Color.White);
         if(Projectile.timeLeft <= 60 * 2) {
-            Projectile.Opacity = MathHelper.Lerp(1, 0, (60f - Projectile.timeLeft) / 60f); // Timeleft = 60, Opcaity = 1, Timeleft = 0, Opacity = 0,
+            Projectile.Opacity = MathHelper.Lerp(1, 0, (120f - Projectile.timeLeft) / 120f); // Timeleft = 120, Opcaity = 1, Timeleft = 0, Opacity = 0,
         }
     }
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {

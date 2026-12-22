@@ -70,6 +70,7 @@ public class LanternBatNPC : ModNPC {
         NPC.DeathSound = SoundID.NPCDeath4 with { Pitch = -0.6f };
 
         SpawnModBiomes = [ModContent.GetInstance<UnderworldCrimsonBiome>().Type];
+        NPC.npcSlots = 0.5f;
 
         NPC.buffImmune[BuffID.OnFire] = true;
         NPC.buffImmune[BuffID.Bleeding] = true;
@@ -79,7 +80,7 @@ public class LanternBatNPC : ModNPC {
         BannerItem = ModContent.ItemType<LanternBatBannerItem>();
     }
 
-    public override float SpawnChance(NPCSpawnInfo spawnInfo) => spawnInfo.Player.InModBiome<UnderworldCrimsonBiome>() ? 0.1f : 0;
+    public override float SpawnChance(NPCSpawnInfo spawnInfo) => spawnInfo.Player.InModBiome<UnderworldCrimsonBiome>() ? 0.2f : 0;
 
     public override void ModifyNPCLoot(NPCLoot npcLoot) {
         npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<BoneSlicesItem>(), 1, 1, 2));

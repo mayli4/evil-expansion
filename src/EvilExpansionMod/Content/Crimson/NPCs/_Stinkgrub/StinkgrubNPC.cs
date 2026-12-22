@@ -77,7 +77,22 @@ public sealed class StinkgrubNPC : ModNPC {
         BannerItem = ModContent.ItemType<StinkgrubBannerItem>();
     }
 
-    public override float SpawnChance(NPCSpawnInfo spawnInfo) => spawnInfo.Player.InModBiome<UnderworldCrimsonBiome>() ? 0.2f : 0;
+    public override float SpawnChance(NPCSpawnInfo spawnInfo) {
+        if(!spawnInfo.Player.InModBiome<UnderworldCrimsonBiome>())
+            return 0f;
+
+        // Main.UnderworldLayer is the top boundary of the Underworld (~200 tiles from the bottom)
+        // Main.maxTilesY - 40 is roughly where the bottom lava/ash floor sits
+        int minSpawnY = Main.UnderworldLayer + 45;
+        if(spawnInfo.SpawnTileY < minSpawnY)
+            return 0f;
+
+        // Lowered chance in ruined structures
+        Tile spawnTile = Framing.GetTileSafely(spawnInfo.SpawnTileX, spawnInfo.SpawnTileY + 1);
+        if(spawnTile.WallType == WallID.ObsidianBrickUnsafe || spawnTile.WallType == WallID.HellstoneBrickUnsafe)
+            return 0.01f;
+        return 0.3f;
+    }
 
     public override void ModifyNPCLoot(NPCLoot npcLoot) {
         npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<PusClumpItem>(), 1, 3, 6));

@@ -60,6 +60,9 @@ public class CultistPortal : ModProjectile {
                 case PortalType.Spear:
                     SoftenVolume = 0.6f;
                 return;
+                case PortalType.Knives:
+                    SoftenVolume = 0.85f;
+                return;
             }
             SoundEngine.PlaySound(Assets.Sounds.ThoughtfulCultist.CultistPortalOpenLayer1.Asset with
             {

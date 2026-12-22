@@ -110,6 +110,7 @@ public class LamethrowerHeldProjectile : ModProjectile {
         if(killTimer != 60 && Projectile.frame != 0) {
             Projectile.frame = ((pus / 11) - ((60 - killTimer) / 5));
         }
+
         Owner.heldProj = Projectile.whoAmI;
 
         rotationVector = Vector2.Lerp(mouseDirection, rotationVector, 0.2f);
@@ -121,6 +122,23 @@ public class LamethrowerHeldProjectile : ModProjectile {
             Player.CompositeArmStretchAmount.Full,
             Projectile.rotation - MathHelper.PiOver2
         );
+
+        Lighting.AddLight(Projectile.Center + rotationVector * new Vector2(40, 40), 0.02f + (float)pus / 280, 0.02f + (float)pus / 280, 0f); // Brighter the more charged it becomes
+
+        if(Main.rand.NextBool(8 + (int) (0.5 * Math.Max(0,(120 - pus))) ) && Owner.channel) { // Emits more dust the more charged it becomes
+            Dust dust = Dust.NewDustDirect(
+                Projectile.Center + rotationVector * new Vector2(80, 80) - Vector2.unitYVector * 4f - Vector2.unitXVector * 3f,
+                Projectile.width,
+                Projectile.height,
+                DustID.Ichor,
+                0f,
+                -3f,
+                Main.rand.Next(100, 200),
+                default,
+                Main.rand.NextFloat(0.5f, 0.7f)
+            );
+            dust.velocity *= Main.rand.NextFloat(0.2f, 0.8f);
+        }
 
         //Main.NewText("attackSpeedMultiplier" + attackSpeedMultiplier, Microsoft.Xna.Framework.Color.White);
         if(pus != 140 && killTimer == 60) { // Pus increments to a maximum of 140, once per frame, scaling with attack speed
@@ -212,7 +230,7 @@ public class LamethrowerHeldProjectile : ModProjectile {
             SoundEngine.PlaySound(SoundID.NPCDeath21 with { Volume = 0.4f, Pitch = Main.rand.NextFloat(-0.7f, -0.4f) - (pus / 140) });
             SoundEngine.PlaySound(SoundID.Item61 with { Volume = 0.5f + pus / 140, Pitch = Main.rand.NextFloat(-1f, -0.5f)});
 
-            int dustCount = (int)(20 * (0.5 + pus / 140));
+            int dustCount = (int)(30 * (0.5 + pus / 140));
             for(int i = 0; i < dustCount; i++) {
                 Vector2 dustVelocity = rotationVector.RotatedByRandom(MathHelper.ToRadians(60)) * Main.rand.NextFloat(0.1f, 1f);
                 Dust dust = Dust.NewDustPerfect(

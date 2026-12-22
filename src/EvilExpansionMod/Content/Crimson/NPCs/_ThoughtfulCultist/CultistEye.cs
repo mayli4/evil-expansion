@@ -52,8 +52,7 @@ public class CultistEye : ModNPC {
         NPC.buffImmune[BuffID.OnFire] = true;
         NPC.lavaImmune = true;
 
-        // Banner = NPC.type;
-        // BannerItem = ModContent.ItemType<CursedSpiritBannerItem>();
+        NPC.npcSlots = 0f;
     }
 
     public override void SetBestiary(BestiaryDatabase database, BestiaryEntry bestiaryEntry) {

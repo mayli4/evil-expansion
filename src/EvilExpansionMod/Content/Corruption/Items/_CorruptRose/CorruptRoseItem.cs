@@ -87,7 +87,7 @@ public class CorruptRoseDrawLayer : PlayerDrawLayer {
                 Texture2D glowTex = isCorrupt
                     ? Assets.Images.Corruption.Items.CorruptRose.CorruptRose_Item_Face_Glow.Asset.Value
                     : Assets.Images.Crimson.Items.CrimsonRose.CrimsonRose_Item_Face_Glow.Asset.Value;
-                DrawData glowData = data with { texture = glowTex, color = Color.White * immuneAlphaMultiplier };
+                DrawData glowData = data with { texture = glowTex, color = Color.White * immuneAlphaMultiplier * (isCorrupt? 0.7f : 0.9f)};
                 drawInfo.DrawDataCache.Insert(i + 1, glowData);
                 return;
             }

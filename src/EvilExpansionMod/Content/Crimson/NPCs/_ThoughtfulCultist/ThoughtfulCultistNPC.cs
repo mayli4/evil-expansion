@@ -78,6 +78,7 @@ public class ThoughtfulCultistNPC : ModNPC {
         BannerItem = ModContent.ItemType<ThoughtfulCultistBannerItem>();
 
         SpawnModBiomes = [ModContent.GetInstance<UnderworldCrimsonBiome>().Type];
+        NPC.npcSlots = 3f;
     }
    
     public override float SpawnChance(NPCSpawnInfo spawnInfo) => Main.hardMode && spawnInfo.Player.InModBiome<UnderworldCrimsonBiome>() ? 0.05f : 0;

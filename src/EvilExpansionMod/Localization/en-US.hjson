@@ -823,7 +823,7 @@ Mods: {
 				Tooltip:
 					'''
 					Doubles the rate at which Cursed Inferno wears off
-					Bursts open into a tornado of vengeful petals when set ablaze by the Cursed Flame
+					Bursts open into a tornado of vengeful petals when set ablaze by cursed fire
 					Afterwards, your movement speed is increased and petals are left in your wake
 					'''
 			}

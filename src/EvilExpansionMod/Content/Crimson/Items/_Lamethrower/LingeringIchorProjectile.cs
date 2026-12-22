@@ -43,8 +43,9 @@ public class LingeringIchorProjectile : ModProjectile, ITileMask {
     public override bool ShouldUpdatePosition() => false;
 
     public override void AI() {
-        if(Main.rand.NextBool(70)) {
-            Dust.NewDust(Projectile.position, Projectile.width, Projectile.height, DustID.IchorTorch);
+        Lighting.AddLight(Projectile.Top, 2f, 1.5f, 0f);
+        if(Main.rand.NextBool(30)) {
+            Dust.NewDust(Projectile.Top, Projectile.width, Projectile.height, DustID.IchorTorch, default, -4f);
         }
 
         if (Compustiontimer != 510){

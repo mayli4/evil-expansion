@@ -105,6 +105,7 @@ public sealed class CursehoundNPC : ModNPC {
         BannerItem = ModContent.ItemType<CursehoundBannerItem>();
 
         SpawnModBiomes = [ModContent.GetInstance<UnderworldCorruptionBiome>().Type];
+        NPC.npcSlots = 5f;
     }
     public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment) {
         if(Main.expertMode) {

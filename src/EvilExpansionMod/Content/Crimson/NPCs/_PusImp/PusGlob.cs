@@ -42,7 +42,12 @@ public sealed class PusGlob : ModProjectile {
     }
 
     public override void AI() {
-        Projectile.velocity.Y += 0.2f;
+        Lighting.AddLight(Projectile.Center, 0.3f, 0.3f, 0f);
+        Projectile.velocity.Y += 0.3f;
+        if(Projectile.velocity.Y > 0) {
+            Projectile.velocity.Y *= 1.02f;
+            Projectile.velocity.X *= 1.01f;
+        }
         Projectile.velocity.X *= 0.99f;
 
         Projectile.rotation += Projectile.velocity.Length() * 0.05f * Projectile.direction;
@@ -121,6 +126,21 @@ public sealed class PusGlob : ModProjectile {
         }
         else {
             SoundEngine.PlaySound(SoundID.NPCHit18 with { Volume = 0.4f, Pitch = Main.rand.NextFloat(-0.8f, 0.1f) }, Projectile.position);
+            for(int i = 0; i < 20; i++) {
+                Dust dust = Dust.NewDustDirect(
+                    Projectile.position + Vector2.UnitY * 8f,
+                    Projectile.width,
+                    Projectile.height,
+                    DustID.PirateStaff,
+                    0f,
+                    0f,
+                    Main.rand.Next(150, 200),
+                    default,
+                    Main.rand.NextFloat(0.5f, 2f)
+                );
+                dust.velocity *= Main.rand.NextFloat(0.5f, 2f);
+                dust.noGravity = true;
+            }
         }
     }
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
@@ -145,9 +165,9 @@ public sealed class PusGlob : ModProjectile {
 
         if(!hasCollided) {
             hasCollided = true;
-            Projectile.velocity = Vector2.Zero;
-            Projectile.timeLeft = 7;
+            Projectile.timeLeft = 5;
         }
+        if (Projectile.timeLeft < 4) Projectile.velocity = Vector2.Zero;
         return false;
     }
 
@@ -227,6 +247,8 @@ public sealed class PusCreepProjectile : ModProjectile, ITileMask {
         modifiers.Knockback *= 0.5f;
     }
     public override void AI() {
+        Lighting.AddLight(Projectile.Center, 0.3f, 0.3f, 0f);
+
         if(Projectile.timeLeft > lifetime - 15) {
             float fadeInProgress = (lifetime - Projectile.timeLeft) / 15f;
             Projectile.alpha = (int)MathHelper.Lerp(255, 0, fadeInProgress);
@@ -239,7 +261,7 @@ public sealed class PusCreepProjectile : ModProjectile, ITileMask {
             Projectile.alpha = 0;
         }
 
-        if(Main.rand.NextBool(5)) {
+        if(Main.rand.NextBool(15)) {
             var particle = SmokeParticle.Pool.RequestParticle();
 
             Vector2 randomVelocity = new Vector2(
@@ -247,11 +269,25 @@ public sealed class PusCreepProjectile : ModProjectile, ITileMask {
                 Main.rand.NextFloat(-2f, -0.5f)
             );
 
-            Color smokeColor = Color.Lerp(Color.White, Color.Black, Main.rand.NextFloat());
+            Color smokeColor = Color.Lerp(Color.White, Color.Black, Main.rand.NextFloat()) * 0.5f;
             float scale = Main.rand.NextFloat(0.2f, 1.0f);
             int lifetime = Main.rand.Next(20, 40);
 
-            particle.Spawn(Projectile.Center - Main.rand.NextVector2Circular(10, 0), randomVelocity, smokeColor, scale, lifetime);
+            particle.Spawn(Projectile.position - Main.rand.NextVector2Circular(10, 0), randomVelocity, smokeColor, scale, lifetime);
+        }
+        if(Main.rand.NextBool(10)) {
+            Dust dust = Dust.NewDustDirect(
+                Projectile.position,
+                Projectile.width,
+                Projectile.height,
+                DustID.Dirt,
+                0f,
+                -2f,
+                Main.rand.Next(100, 200),
+                default,
+                Main.rand.NextFloat(0.5f, 1f)
+            );
+            dust.velocity *= Main.rand.NextFloat(0.2f, 0.8f);
         }
     }
 

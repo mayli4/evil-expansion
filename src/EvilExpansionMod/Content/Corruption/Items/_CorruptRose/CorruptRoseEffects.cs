@@ -83,7 +83,7 @@ public class CorruptRosePetals : ModProjectile {
         if(settlingTimer >= 60 * 3 && Projectile.timeLeft > 60) { // Despawn after 3 seconds
             Projectile.timeLeft = 60;
         }
-        Main.NewText("settlingTimer" + settlingTimer, Microsoft.Xna.Framework.Color.White);
+        //Main.NewText("settlingTimer" + settlingTimer, Microsoft.Xna.Framework.Color.White);
         return false;
     }
     private int swayTimer;

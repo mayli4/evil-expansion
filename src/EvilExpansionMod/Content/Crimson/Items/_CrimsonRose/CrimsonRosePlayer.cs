@@ -56,7 +56,7 @@ public class CrimsonRosePlayer : ModPlayer {
 
     public override void OnHurt(Player.HurtInfo info) {
         if(hasCrimsonRoseAccessory && Player.HasBuff(BuffID.Ichor)) {
-            IchorInflicted(5 , 0.7f);
+            IchorInflicted(3 , 0.7f);
         }
     }
     private void IchorInflicted(int intensity, float boomModifier) {

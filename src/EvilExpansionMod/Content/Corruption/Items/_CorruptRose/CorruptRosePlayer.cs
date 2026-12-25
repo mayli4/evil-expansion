@@ -52,25 +52,23 @@ public class CorruptRosePlayer : ModPlayer {
                     );
                 }
             }
-            else {
-                int index2 = Player.FindBuffIndex(ModContent.BuffType<WeakCursedInferno>());
-                if(index2 != -1 && Player.buffTime[index2] > 1) {
-                    Player.buffTime[index2]--; // Make the debuff tick down twice as fast
-                    if(Player.buffTime[index2] % 30 == 0) { // Emit petals every 30 ticks as debuff ticks down
-                        Vector2 upwardVelocity = new Vector2(Main.rand.NextFloat(-1.5f, 1.5f), Main.rand.NextFloat(-5f, -1f));
-                        Projectile.NewProjectile(
-                            Player.GetSource_FromThis(),
-                            Player.Center,
-                            upwardVelocity,
-                            ModContent.ProjectileType<CorruptRosePetals>(),
-                            18,
-                            7f,
-                            Main.myPlayer,
-                            ai0: Main.rand.Next(0, 2 + 1),
-                            ai1: 0,
-                            ai2: Main.rand.NextFloat(0.5f, 1f)
-                        );
-                    }
+            int index2 = Player.FindBuffIndex(ModContent.BuffType<WeakCursedInferno>());
+            if(index2 != -1 && Player.buffTime[index2] > 1) {
+                Player.buffTime[index2]--; // Make the debuff tick down twice as fast
+                if(Player.buffTime[index2] % 30 == 0) { // Emit petals every 30 ticks as debuff ticks down
+                    Vector2 upwardVelocity = new Vector2(Main.rand.NextFloat(-1.5f, 1.5f), Main.rand.NextFloat(-5f, -1f));
+                    Projectile.NewProjectile(
+                        Player.GetSource_FromThis(),
+                        Player.Center,
+                        upwardVelocity,
+                        ModContent.ProjectileType<CorruptRosePetals>(),
+                        18,
+                        7f,
+                        Main.myPlayer,
+                        ai0: Main.rand.Next(0, 2 + 1),
+                        ai1: 0,
+                        ai2: Main.rand.NextFloat(0.5f, 1f)
+                    );
                 }
             }
         }

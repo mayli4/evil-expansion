@@ -19,6 +19,7 @@ namespace EvilExpansionMod.Content.Crimson;
 public class LingeringIchorProjectile : ModProjectile, ITileMask {
     public override string Texture => Helper.PlaceholderTextureKey;
     readonly static int DisappearFrames = 40;
+    private int IgniteVariance = 0;
     public override void SetDefaults() {
         Projectile.width = 32;
         Projectile.height = 32;
@@ -42,22 +43,35 @@ public class LingeringIchorProjectile : ModProjectile, ITileMask {
     int Compustiontimer = 1;
     public override bool ShouldUpdatePosition() => false;
 
+    public override void OnSpawn(IEntitySource source) {
+        int varianceStrength = 15;
+        IgniteVariance = Main.rand.Next(-varianceStrength, varianceStrength + 1);
+    }
     public override void AI() {
-        Lighting.AddLight(Projectile.Top, 2f, 1.5f, 0f);
-        if(Main.rand.NextBool(30)) {
-            Dust.NewDust(Projectile.Top, Projectile.width, Projectile.height, DustID.IchorTorch, default, -4f);
+        Lighting.AddLight(Projectile.Center, 0.65f, 0.65f, 0f);
+
+        if(Main.rand.NextBool((500 + IgniteVariance) * 10 / Compustiontimer)) {
+            Dust.NewDust(Projectile.position, Projectile.width, Projectile.height, DustID.IchorTorch, default, default, Main.rand.Next(1, 101), default, Main.rand.NextFloat(0.2f, 1f));
         }
 
-        if (Compustiontimer != 510){
+        if (Compustiontimer != 510 + IgniteVariance) {
             Compustiontimer++;
 
         }
-        if(Compustiontimer == 400) {
+        if(Compustiontimer == 400 + IgniteVariance) {
             SoundStyle ignite = new SoundStyle($"EvilExpansionMod/Assets/Sounds/LameThrower/MinecraftFlintnSteel");
             SoundEngine.PlaySound(ignite, Projectile.position);
+
+            SoundEngine.PlaySound(SoundID.Item151 with
+            {
+                Pitch = Main.rand.NextFloat(-0.8f, 0.8f),
+                Volume = 0.35f,
+                MaxInstances = 150,
+                SoundLimitBehavior = SoundLimitBehavior.IgnoreNew
+            }, Projectile.Center);
         }
 
-        if(Compustiontimer >= 400) {
+        if(Compustiontimer >= 400 + IgniteVariance) {
 
             if(Main.rand.NextBool(5)) {
 
@@ -75,7 +89,7 @@ public class LingeringIchorProjectile : ModProjectile, ITileMask {
                 particle.Spawn(Projectile.Left - Main.rand.NextVector2Circular(10, 0), randomVelocity, smokeColor, scale, lifetime);
             }
 
-            if(Main.rand.NextBool(600 / Compustiontimer) && Compustiontimer != 510) {
+            if(Main.rand.NextBool((600 + IgniteVariance) / Compustiontimer) && Compustiontimer != 510 + IgniteVariance) {
                 int dustIndex = Dust.NewDust(
                     Projectile.Left,
                     Projectile.width,
@@ -85,13 +99,25 @@ public class LingeringIchorProjectile : ModProjectile, ITileMask {
                     -3f,
                     (int)Main.rand.NextFloat(0f, 100f),
                     default,
-                    Main.rand.NextFloat(0.9f, 0.1f)
+                    Main.rand.NextFloat(0.1f, 0.9f)
+
+                );
+                int dustIndex2 = Dust.NewDust(
+                    Projectile.Left,
+                    Projectile.width,
+                    Projectile.height + -16,
+                    DustID.Ichor,
+                    0,
+                    -3f,
+                    (int)Main.rand.NextFloat(0f, 100f),
+                    default,
+                    Main.rand.NextFloat(0.1f, 0.5f)
 
                 );
             }
         }
         
-        if(Compustiontimer == 509) { // Create "Compustion" projectiles
+        if(Compustiontimer == 509 + IgniteVariance) { // Create "Compustion" projectiles
             //Main.instance.CameraModifiers.Add(new ExplosionShakeCameraModifier((1), 0.10f));
             SoundEngine.PlaySound(SoundID.Item100 with {
                 Volume = 0.4f,
@@ -126,7 +152,7 @@ public class LingeringIchorProjectile : ModProjectile, ITileMask {
             texture,
             Projectile.Center - Main.screenPosition - Vector2.UnitY * 16f,
             null,
-            Lighting.GetColor(Projectile.Center.ToTileCoordinates()) * alpha,
+            Lighting.GetColor(Projectile.Center.ToTileCoordinates()) * alpha * 0.75f * (float)Math.Pow(1f + (float)((float)Compustiontimer+ (float)IgniteVariance / 500 + IgniteVariance), 2f),
             0f,
             new(texture.Width / 2f, 0f),
             1f,
@@ -184,11 +210,49 @@ public class IchorCompustion : ModProjectile {
         //Projectile.usesLocalNPCImmunity = true;
         //Projectile.localNPCHitCooldown = -1;
     }
-    public override void PostDraw(Color lightColor) {
-       
-        Texture2D FlameGlowmask = Assets.Images.Crimson.Items.Lamethrower.IchorFlame_glow.Asset.Value;
+    //public override void PostDraw(Color lightColor) {
 
-        Main.EntitySpriteDraw(FlameGlowmask, Projectile.position - Main.screenPosition, Utils.Frame(FlameGlowmask, 1, Main.projFrames[Projectile.type], 0, Projectile.frame), Color.White, 0f, new Vector2(0,0), 1f, SpriteEffects.None);
+    //    Texture2D FlameGlowmask = Assets.Images.Crimson.Items.Lamethrower.IchorFlame_glow.Asset.Value;
+
+    //    Main.EntitySpriteDraw(FlameGlowmask, Projectile.position - Main.screenPosition, Utils.Frame(FlameGlowmask, 1, Main.projFrames[Projectile.type], 0, Projectile.frame), Color.White, 0f, new Vector2(0,0), 1f, SpriteEffects.None);
+    //}
+    public override void PostDraw(Color lightColor) {
+        Texture2D flameGlowmask = Assets.Images.Crimson.Items.Lamethrower.IchorFlame_glow.Asset.Value;
+        Rectangle sourceRectangle = flameGlowmask.Frame(1, Main.projFrames[Projectile.type], 0, Projectile.frame);
+
+        Main.spriteBatch.End();
+        Main.spriteBatch.Begin(
+            SpriteSortMode.Deferred,
+            BlendState.Additive,
+            Main.DefaultSamplerState,
+            DepthStencilState.None,
+            Main.Rasterizer,
+            null,
+            Main.GameViewMatrix.TransformationMatrix
+        );
+
+        Main.EntitySpriteDraw(
+            flameGlowmask,
+            Projectile.Center - Main.screenPosition,
+            sourceRectangle,
+            Color.White * Projectile.Opacity * 0.5f,
+            Projectile.rotation,
+            sourceRectangle.Size() * 0.5f,
+            Projectile.scale,
+            SpriteEffects.None,
+            0f
+        );
+
+        Main.spriteBatch.End();
+        Main.spriteBatch.Begin(
+            SpriteSortMode.Deferred,
+            BlendState.AlphaBlend,
+            Main.DefaultSamplerState,
+            DepthStencilState.None,
+            Main.Rasterizer,
+            null,
+            Main.GameViewMatrix.TransformationMatrix
+        );
     }
 
     public override void OnSpawn(IEntitySource source) {
@@ -208,6 +272,8 @@ public class IchorCompustion : ModProjectile {
         target.AddBuff(BuffID.OnFire3, 60 * 1, false);
     }
     public override void AI() {
+        Lighting.AddLight(Projectile.Top, 1.75f, 1f, 0f);
+
         if(Projectile.velocity.Y > 0) { Projectile.velocity.Y *= 1.03f; }
 
         Projectile.velocity *= 0.94f;
@@ -232,14 +298,14 @@ public class IchorCompustion : ModProjectile {
                     Projectile.Kill();
                 }
         }
-        if(Main.rand.NextBool(10)) {
+        if(Main.rand.NextBool(8)) {
             int dustIndex = Dust.NewDust(
                 Projectile.Top,
                 Projectile.width,
                 Projectile.height,
                 DustID.Torch,
                 Main.rand.NextFloat(-3f, 3f),
-                Main.rand.NextFloat(-7f, 0f),
+                Main.rand.NextFloat(-8f, 0f),
                 (int)Main.rand.NextFloat(0f, 100f),
                 default,
                 Main.rand.NextFloat(0.5f, 1.5f)

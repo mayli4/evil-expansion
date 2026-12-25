@@ -52,7 +52,7 @@ public class PusImpNPC : ModNPC {
     }
 
     public override void SetDefaults() {
-        NPC.width = 2;
+        NPC.width = 16;
         NPC.height = 38;
         NPC.lifeMax = 122;
         NPC.defense = Main.expertMode ? 40 : 30;
@@ -69,7 +69,7 @@ public class PusImpNPC : ModNPC {
         NPC.DeathSound = SoundID.NPCDeath19;
 
         SpawnModBiomes = [ModContent.GetInstance<UnderworldCrimsonBiome>().Type];
-        NPC.npcSlots = 0.2f;
+        NPC.npcSlots = -1f;
 
         NPC.buffImmune[BuffID.Ichor] = true;
         NPC.buffImmune[BuffID.OnFire] = true;
@@ -82,7 +82,7 @@ public class PusImpNPC : ModNPC {
     public override float SpawnChance(NPCSpawnInfo spawnInfo) => spawnInfo.Player.InModBiome<UnderworldCrimsonBiome>() ? 0.2f : 0;
 
     public override void ModifyNPCLoot(NPCLoot npcLoot) {
-        npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<PusClumpItem>(), 2, 1, 2));
+        npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<PusClumpItem>(), 3, 1, 1));
     }
     public override void SetBestiary(BestiaryDatabase database, BestiaryEntry bestiaryEntry) {
         bestiaryEntry.Info.AddRange(new IBestiaryInfoElement[] {
@@ -99,7 +99,7 @@ public class PusImpNPC : ModNPC {
         if (NPC.life <= 0) {
             for(int i = 0; i < 150; i++) {
                 Dust dust = Dust.NewDustDirect(
-                    NPC.position,
+                    NPC.Center,
                     NPC.width,
                     NPC.height,
                     DustID.Dirt,
@@ -114,7 +114,7 @@ public class PusImpNPC : ModNPC {
             }
             for(int i = 0; i < 50; i++) {
                 Dust dust2 = Dust.NewDustDirect(
-                    NPC.position,
+                    NPC.Center,
                     NPC.width,
                     NPC.height,
                     DustID.Dirt,
@@ -200,7 +200,7 @@ public class PusImpNPC : ModNPC {
 
         if(Main.rand.NextBool(5)) {
             Dust dust = Dust.NewDustDirect(
-                NPC.position,
+                NPC.Center,
                 NPC.width,
                 NPC.height,
                 DustID.Dirt,

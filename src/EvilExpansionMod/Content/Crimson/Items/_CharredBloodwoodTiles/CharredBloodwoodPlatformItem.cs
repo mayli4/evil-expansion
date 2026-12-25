@@ -66,7 +66,7 @@ internal sealed class CharredBloodwoodPlatformTile : ModTile {
     TileObjectData.newTile.StyleMultiplier = 27;
     TileObjectData.newTile.StyleWrapLimit = 27;
     TileObjectData.newTile.UsesCustomCanPlace = false;
-    TileObjectData.newTile.LavaDeath = true;
+    TileObjectData.newTile.LavaDeath = false;
     TileObjectData.addTile(Type);
     }
 

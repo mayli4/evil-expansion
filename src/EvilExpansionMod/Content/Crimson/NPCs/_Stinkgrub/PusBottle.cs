@@ -42,7 +42,8 @@ public class PusBottleNPC : ModNPC {
         NPC.noGravity = true;
         NPC.noTileCollide = true;
 
-        NPC.HitSound = SoundID.NPCHit3;
+        NPC.HitSound = SoundID.NPCHit4 with { PitchRange = (-1.75f, -1.25f), Volume = 0.7f };
+        //NPC.HitSound = SoundID.NPCHit3;
         NPC.DeathSound = SoundID.Shatter;
     }
 
@@ -156,7 +157,7 @@ public class PusBottleNPC : ModNPC {
     public override void OnKill() {
         if(Main.netMode == NetmodeID.Server) return;
 
-        int pusImpCount = Main.expertMode ? Main.rand.Next(4, 5) : Main.rand.Next(3, 4);
+        int pusImpCount = Main.expertMode ? Main.rand.Next(6, 7) : Main.rand.Next(4, 5);
         for(int i = 0; i < pusImpCount; i++) {
             float speed = Main.rand.NextFloat(4f, 7f);
             Vector2 velocity = new Vector2(Main.rand.NextFloat(-0.8f, 0.8f), -1f).SafeNormalize(Vector2.UnitY) * speed;

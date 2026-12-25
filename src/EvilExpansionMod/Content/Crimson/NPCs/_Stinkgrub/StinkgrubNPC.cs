@@ -37,7 +37,7 @@ public sealed class StinkgrubNPC : ModNPC {
 
     private Player Target => Main.player[NPC.target];
 
-    private const int anim_speed = 7;
+    private int anim_speed = 6;
     private const int gas_interval = 60;
 
     public override void SetStaticDefaults() {
@@ -62,7 +62,7 @@ public sealed class StinkgrubNPC : ModNPC {
         NPC.noGravity = false;
         NPC.knockBackResist = 0.2f;
         NPC.friendly = false;
-        NPC.damage = 22;
+        NPC.damage = 44;
 
         NPC.HitSound = SoundID.NPCHit1;
         NPC.DeathSound = SoundID.NPCDeath1;
@@ -83,15 +83,15 @@ public sealed class StinkgrubNPC : ModNPC {
 
         // Main.UnderworldLayer is the top boundary of the Underworld (~200 tiles from the bottom)
         // Main.maxTilesY - 40 is roughly where the bottom lava/ash floor sits
-        int minSpawnY = Main.UnderworldLayer + 45;
-        if(spawnInfo.SpawnTileY < minSpawnY)
-            return 0f;
+        //int minSpawnY = Main.UnderworldLayer + 45;
+        //if(spawnInfo.SpawnTileY < minSpawnY)
+        //    return 0f;
 
         // Lowered chance in ruined structures
         Tile spawnTile = Framing.GetTileSafely(spawnInfo.SpawnTileX, spawnInfo.SpawnTileY + 1);
         if(spawnTile.WallType == WallID.ObsidianBrickUnsafe || spawnTile.WallType == WallID.HellstoneBrickUnsafe)
-            return 0.01f;
-        return 0.3f;
+            return 0f;
+        return 0.25f;
     }
 
     public override void ModifyNPCLoot(NPCLoot npcLoot) {
@@ -103,7 +103,7 @@ public sealed class StinkgrubNPC : ModNPC {
         });
     }
     public override void OnSpawn(IEntitySource source) {
-        if(Main.rand.NextBool(4, 5)) { // 80/20
+        if(Main.rand.NextBool(85, 100)) { // 85, 100
             int npcIndex = NPC.NewNPC(
                 NPC.GetSource_FromThis(),
                 (int)NPC.Center.X,
@@ -164,7 +164,7 @@ public sealed class StinkgrubNPC : ModNPC {
             }
         }
         else if(CurrentState == State.Moving) {
-            float moveSpeed = 0.8f;
+            float moveSpeed = (IsPusCarrier? 0.5f : 1.8f) * (Main.expertMode ? 1.2f : 1f);
             float acceleration = 0.05f;
 
             NPC.velocity.X = Math.Abs(NPC.Center.X - Target.Center.X) > NPC.width * 3
@@ -174,7 +174,9 @@ public sealed class StinkgrubNPC : ModNPC {
             Collision.StepUp(ref NPC.position, ref NPC.velocity, NPC.width, NPC.height, ref NPC.stepSpeed, ref NPC.gfxOffY);
 
             StateTimer++;
-            if(StateTimer >= Main.rand.Next(60 * 3, 60 * 5)) {
+            if(MathF.Round(NPC.velocity.X) == 0 && Math.Abs(NPC.Center.X - Target.Center.X) < NPC.width * 3 ||
+                StateTimer >= Main.rand.Next(60 * 3, 60 * 5) * (Main.expertMode ? 2f : 1f) * (!IsPusCarrier ? 2f : 1f))
+            {
                 ChangeState(State.Idle);
             }
         }
@@ -249,6 +251,7 @@ public sealed class StinkgrubNPC : ModNPC {
             }
         }
         else {
+            anim_speed = 3;
             if(CurrentState == State.Moving) {
                 if(NPC.frameCounter < anim_speed) {
                     NPC.frame.Y = 6 * frameHeight;
@@ -268,10 +271,33 @@ public sealed class StinkgrubNPC : ModNPC {
                 else {
                     NPC.frameCounter = 0;
                 }
+                int creepType = ModContent.ProjectileType<PusCreepProjectile>();
+                if(!IsTouchingProjectile(creepType) && Main.netMode != NetmodeID.MultiplayerClient) {
+                    Projectile.NewProjectile(
+                        NPC.GetSource_FromThis(),
+                        NPC.Bottom + NPC.direction * Vector2.unitXVector * 16f,
+                        Vector2.Zero,
+                        creepType,
+                        33 / 2,
+                        0f,
+                        Main.myPlayer
+                    );
+                }
             }
             else {
                 NPC.frame.Y = 10 * frameHeight;
             }
         }
+    }
+
+    private bool IsTouchingProjectile(int projectileType) {
+        Rectangle npcBox = NPC.Hitbox;
+
+        foreach(Projectile proj in Main.ActiveProjectiles) {
+            if(proj.type == projectileType && npcBox.Intersects(proj.Hitbox)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

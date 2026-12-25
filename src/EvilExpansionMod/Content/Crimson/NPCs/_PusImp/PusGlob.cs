@@ -144,11 +144,11 @@ public sealed class PusGlob : ModProjectile {
         }
     }
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
-        SpawnPusCreep();
+        //SpawnPusCreep();
     }
 
     public override bool OnTileCollide(Vector2 oldVelocity) {
-        if(!Projectile.lavaWet) {
+        if(!Projectile.lavaWet && Projectile.timeLeft < 4) {
             SoundEngine.PlaySound(SoundID.Item17, Projectile.position);
             SoundEngine.PlaySound(SoundID.Item151 with { Volume = 0.1f, Pitch = Main.rand.NextFloat(1f, 2f) }, Projectile.position);
             SpawnPusCreep();
@@ -186,10 +186,14 @@ public sealed class PusGlob : ModProjectile {
     public override bool PreDraw(ref Color lightColor) {
         var trailEffect = Assets.Shaders.Pixel.CursedSpiritFire.Asset.Value;
 
-        var color = new Color(98, 90, 40).MultiplyRGB(lightColor);
-        var outlineColor = new Color(161, 131, 78).MultiplyRGB(lightColor);
+        //var color = new Color(98, 90, 40).MultiplyRGB(lightColor);
+        //var outlineColor = new Color(161, 131, 78).MultiplyRGB(lightColor);
 
-        var middleColor = Color.Lerp(color, Color.Black, 0.3f);
+        //var middleColor = Color.Lerp(color, Color.Black, 0.3f);
+
+        var outlineColor = new Color(161, 131, 78).MultiplyRGB(lightColor);
+        var middleColor = new Color(98, 90, 40).MultiplyRGB(lightColor);
+        var color = Color.Lerp(middleColor, Color.Black, 0.2f);
 
         Color glowColor = Color.White * 0.3f;
 

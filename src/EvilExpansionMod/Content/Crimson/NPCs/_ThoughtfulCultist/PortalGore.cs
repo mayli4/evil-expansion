@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using Terraria;
 using Terraria.DataStructures;
+using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace EvilExpansionMod.Content.Crimson;
@@ -46,10 +47,39 @@ public class PortalGore : ModProjectile {
         };
         Projectile.Resize(width, height);
     }
+    public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) {
+        target.AddBuff(BuffID.Ichor, 60 * 10);
+    }
 
+    public override void OnHitPlayer(Player target, Player.HurtInfo info) {
+        target.AddBuff(BuffID.Ichor, 60 * 10);
+    }
     public override void AI() {
         Projectile.velocity.Y += 0.2f;
         Projectile.rotation += MathF.Sign(Projectile.velocity.X) * 0.1f;
+
+        if(Main.rand.NextBool(5)) {
+            Dust dust = Dust.NewDustPerfect(
+                 Main.rand.NextVector2FromRectangle(Projectile.Hitbox),
+                 DustID.Ichor,
+                 Projectile.velocity + Main.rand.NextVector2Circular(1f, 1f) * Main.rand.NextFloat(0.5f, 3f),
+                 Main.rand.Next(20, 200),
+                 default,
+                 Main.rand.NextFloat(0.5f, 2f)
+            );
+            dust.noGravity = true;
+        }
+        if(Main.rand.NextBool(5)) {
+            Dust dust = Dust.NewDustPerfect(
+                 Main.rand.NextVector2FromRectangle(Projectile.Hitbox),
+                 DustID.Torch,
+                 Projectile.velocity + Main.rand.NextVector2Circular(1f, 1f) * Main.rand.NextFloat(0.5f, 3f),
+                 Main.rand.Next(20, 200),
+                 default,
+                 Main.rand.NextFloat(0.5f, 1f)
+            );
+            dust.noGravity = true;
+        }
     }
     public override void DrawBehind(int index, List<int> behindNPCsAndTiles, List<int> behindNPCs, List<int> behindProjectiles, List<int> overPlayers, List<int> overWiresUI) {
         overPlayers.Add(index);

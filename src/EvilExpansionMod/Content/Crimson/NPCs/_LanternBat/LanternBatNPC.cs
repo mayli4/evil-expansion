@@ -57,7 +57,7 @@ public class LanternBatNPC : ModNPC {
         NPC.width = 40;
         NPC.height = 30;
         NPC.lifeMax = 520;
-        NPC.damage = 25;
+        NPC.damage = 66;
         NPC.defense = 6;
         NPC.knockBackResist = 0.1f;
         NPC.value = 650f;
@@ -80,7 +80,7 @@ public class LanternBatNPC : ModNPC {
         BannerItem = ModContent.ItemType<LanternBatBannerItem>();
     }
 
-    public override float SpawnChance(NPCSpawnInfo spawnInfo) => spawnInfo.Player.InModBiome<UnderworldCrimsonBiome>() ? 0.2f : 0;
+    public override float SpawnChance(NPCSpawnInfo spawnInfo) => spawnInfo.Player.InModBiome<UnderworldCrimsonBiome>() ? 0.25f : 0;
 
     public override void ModifyNPCLoot(NPCLoot npcLoot) {
         npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<BoneSlicesItem>(), 1, 1, 2));
@@ -147,7 +147,13 @@ public class LanternBatNPC : ModNPC {
 
                     NPC.spriteDirection = NPC.direction = storedDashDirection.X > 0 ? 1 : -1;
 
-                    SoundEngine.PlaySound(SoundID.Item151 with { Pitch = Main.rand.NextFloat(-0.2f, 0.2f) }, NPC.Center); // Hissing
+                    SoundEngine.PlaySound(SoundID.Item151 with // Hissing
+                    {
+                        Pitch = Main.rand.NextFloat(-0.2f, 0.2f),
+                        Volume = 0.35f,
+                        MaxInstances = 150,
+                        SoundLimitBehavior = SoundLimitBehavior.IgnoreNew
+                    }, NPC.Center);
 
                     CurrentState = State.DashTelegraph;
                 }
@@ -184,7 +190,7 @@ public class LanternBatNPC : ModNPC {
                         NPC.Center,
                         Vector2.Zero,
                         ModContent.ProjectileType<LingeringFlameProjectile>(),
-                        Main.expertMode ? (int) 25 : (int) 50,
+                        50 / 2,
                         0,
                         Main.myPlayer,
                         NPC.whoAmI,

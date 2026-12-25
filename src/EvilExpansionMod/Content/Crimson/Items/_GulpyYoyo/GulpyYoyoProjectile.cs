@@ -65,6 +65,9 @@ public class GulpyYoyoProjectile : ModProjectile {
             if (ChompProgress > 0.5f) {
                 Dust.NewDust(Projectile.position, Projectile.width, Projectile.height, DustID.BloodWater);
             }
+            if(ChompProgress > 0.85f) {
+                Dust.NewDust(Projectile.position, Projectile.width, Projectile.height, DustID.Ichor);
+            }
         }
 
         //Projectile.rotation += -0.45f; 
@@ -119,6 +122,7 @@ public class GulpyYoyoProjectile : ModProjectile {
                     );
                     particle2.noGravity = false;
                 }
+                Lighting.AddLight(Projectile.Center, 3f, 0.2f, 0f);
                 Projectile.NewProjectile(
                     Projectile.GetSource_FromAI(),
                     Projectile.Center,
@@ -212,6 +216,7 @@ public class GulpyYoyoProjectile : ModProjectile {
             0f);
         projectile.rotation = Main.rand.NextFloatDirection() * 0.4f;
 
+        Lighting.AddLight(Projectile.Center, 1f, 0.2f, 0f);
         SoundEngine.PlaySound(SoundID.Zombie27 with { Pitch = (float)(0f + Math.Sqrt(ChompProgress)) }, Projectile.Center);
 
         Timer = (int)(45 - 44 * Math.Min(1, ChompProgress * 2));

@@ -7,6 +7,7 @@ using Terraria.Audio;
 using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.GameContent.Bestiary;
+using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
 using static EvilExpansionMod.Core.LocalizationReferences.Mods.EvilExpansionMod.NPCs;
@@ -54,7 +55,7 @@ public class CultistEye : ModNPC {
 
         NPC.npcSlots = 0f;
     }
-
+    public override float SpawnChance(NPCSpawnInfo spawnInfo) => spawnInfo.Player.InModBiome<UnderworldCrimsonBiome>() ? 0.05f : 0;
     public override void SetBestiary(BestiaryDatabase database, BestiaryEntry bestiaryEntry) {
         bestiaryEntry.Info.AddRange(new IBestiaryInfoElement[] {
             new FlavorTextBestiaryInfoElement(Mods.EvilExpansionMod.Bestiary.CultistEyeBestiary.KEY),

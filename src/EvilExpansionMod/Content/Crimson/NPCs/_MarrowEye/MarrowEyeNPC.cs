@@ -94,10 +94,10 @@ public class MarrowEyeNPC : ModNPC {
             }
         }
 
-        //// Lowered chance in ruined structures
-        //Tile spawnTile = Framing.GetTileSafely(spawnInfo.SpawnTileX, spawnInfo.SpawnTileY + 1);
-        //if(spawnTile.WallType == WallID.ObsidianBrickUnsafe || spawnTile.WallType == WallID.HellstoneBrickUnsafe)
-        //    return 0.01f;
+        // Lowered chance in ruined structures
+        Tile spawnTile = Framing.GetTileSafely(spawnInfo.SpawnTileX, spawnInfo.SpawnTileY + 1);
+        if(spawnTile.WallType == WallID.ObsidianBrickUnsafe || spawnTile.WallType == WallID.HellstoneBrickUnsafe)
+            return 0.05f;
         return 0.25f;
     }
 

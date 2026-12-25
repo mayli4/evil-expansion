@@ -107,7 +107,7 @@ public class TerrorBatNPC : ModNPC {
         if(spawnTile.WallType == WallID.ObsidianBrickUnsafe || spawnTile.WallType == WallID.HellstoneBrickUnsafe)
             return 0.01f;
 
-        return 0.25f;
+        return 0.15f;
     }
     public override void ModifyNPCLoot(NPCLoot npcLoot) {
         npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<ImputedFlameItem>(), 3, 1, 3));

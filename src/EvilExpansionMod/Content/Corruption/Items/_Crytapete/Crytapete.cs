@@ -380,6 +380,8 @@ public class CrytapeteMinion : ModProjectile {
             }
         }
 
+        Collision.StepUp(ref Projectile.position, ref Projectile.velocity, Projectile.width, Projectile.height, ref Projectile.stepSpeed, ref Projectile.gfxOffY);
+
         var bobbingVector = new Vector2(0, bobbingOffset);
         var rotatedBobbingOffset = bobbingVector.RotatedBy(player.fullRotation);
 

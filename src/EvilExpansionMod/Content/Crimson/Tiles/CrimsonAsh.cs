@@ -33,6 +33,8 @@ public class CrimsonAsh : ModTile {
         Main.tileMerge[Type][ModContent.TileType<CrimsonAshGrass>()] = true;
 
         TileLoader.RegisterConversion(TileID.Ash, BiomeConversionID.Crimson, ConvertToCrimson);
+
+        TileID.Sets.Crimson[Type] = true;
     }
 
     public override bool IsTileBiomeSightable(int i, int j, ref Color sightColor) {

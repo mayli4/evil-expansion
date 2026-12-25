@@ -21,6 +21,9 @@ public sealed class UnderworldCrimsonBiome : ModBiome, IHasCustomLavaBiome {
         var underworld = player.ZoneUnderworldHeight;
         return EvilTileCountSystem.InUnderworldCrimson && underworld;
     }
+    public override void OnInBiome(Player player) {
+        player.ZoneCrimson = true;
+    }
 }
 
 public sealed class UnderglowCrimson : ModSystem {

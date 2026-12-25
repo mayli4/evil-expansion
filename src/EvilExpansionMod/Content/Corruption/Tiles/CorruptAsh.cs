@@ -33,6 +33,8 @@ public class CorruptAsh : ModTile {
         Main.tileMerge[Type][ModContent.TileType<CorruptAshGrass>()] = true;
 
         TileLoader.RegisterConversion(TileID.Ash, BiomeConversionID.Corruption, ConvertToCorruption);
+
+        TileID.Sets.Corrupt[Type] = true;
     }
 
     public override bool IsTileBiomeSightable(int i, int j, ref Color sightColor) {

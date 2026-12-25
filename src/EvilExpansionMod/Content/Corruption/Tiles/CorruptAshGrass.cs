@@ -46,6 +46,8 @@ public class CorruptAshGrass : ModTile {
 
         TileLoader.RegisterConversion(TileID.AshGrass, BiomeConversionID.Corruption, ConvertToCorruption);
         RegisterItemDrop(ModContent.ItemType<CorruptAshItem>());
+
+        TileID.Sets.Corrupt[Type] = true;
     }
 
     public bool ConvertToCorruption(int i, int j, int type, int conversionType) {

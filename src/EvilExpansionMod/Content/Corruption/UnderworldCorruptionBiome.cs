@@ -21,6 +21,9 @@ public sealed class UnderworldCorruptionBiome : ModBiome, IHasCustomLavaBiome {
         var underworld = player.ZoneUnderworldHeight;
         return EvilTileCountSystem.InUnderworldCorruption && underworld;
     }
+    public override void OnInBiome(Player player) {
+        player.ZoneCorrupt = true;
+    }
 }
 
 public sealed class UnderglowCorruption : ModSystem {

@@ -47,6 +47,8 @@ public class CrimsonAshGrass : ModTile {
 
         TileLoader.RegisterConversion(TileID.AshGrass, BiomeConversionID.Crimson, ConvertToCrimson);
         RegisterItemDrop(ModContent.ItemType<CrimsonAshItem>());
+
+        TileID.Sets.Crimson[Type] = true;
     }
 
     public bool ConvertToCrimson(int i, int j, int type, int conversionType) {

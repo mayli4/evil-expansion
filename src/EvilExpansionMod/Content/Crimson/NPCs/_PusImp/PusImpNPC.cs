@@ -36,7 +36,7 @@ public class PusImpNPC : ModNPC {
     private const int melt_time = (int)(0.5 * 60);
     private const int unmelt_time = (int)(0.5 * 60);
 
-    private const int teleport_range = 30 * 16;
+    private const int teleport_range = 30 * 16 - 16;
     private const int teleport_cooldown = 60 * 4;
 
     private int attackCooldownTimer;
@@ -273,7 +273,7 @@ public class PusImpNPC : ModNPC {
 
         while(attempts < 50 && !foundSpot) {
             attempts++;
-            int tileX = (int)((Target.Center.X + Main.rand.NextFloat(-teleport_range, teleport_range)) / 16f);
+            int tileX = (int)((Target.Center.X + Main.rand.NextFloat(-teleport_range, teleport_range)) / 16f + 16f * Main.rand.Next(new int[] { -3, -2, 2, 3 }));
             int tileY = (int)(Target.Center.Y / 16f) - 10; // 10 tiles above player
 
             for(int i = 0; i < 30; i++) {

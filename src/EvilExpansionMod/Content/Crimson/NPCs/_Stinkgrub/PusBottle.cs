@@ -126,12 +126,12 @@ public class PusBottleNPC : ModNPC {
         var shootPosition = NPC.Center - new Vector2(16 * NPC.direction, 110);
         for(int i = 0; i < amount; i++) {
             float speed = Main.rand.NextFloat(4f, 6f);
-            Vector2 velocity = new Vector2(Main.rand.NextFloat(-0.8f, 0.8f), -1f).SafeNormalize(Vector2.UnitY) * speed;
+            Vector2 velocity = new Vector2(Main.rand.NextFloat(-1.2f, 1.2f), -1f).SafeNormalize(Vector2.UnitY) * speed;
 
             Projectile.NewProjectile(
                 NPC.GetSource_FromThis(),
                 shootPosition,
-                velocity * Main.rand.NextFloat(0.75f, Main.expertMode ? 2.75f : 2f),
+                velocity * Main.rand.NextFloat(0.75f, Main.expertMode ? 3f : 2.25f),
                 ModContent.ProjectileType<PusGlob>(),
                 //(int) ( (ParentNPCID != -1 && Main.npc[ParentNPCID].active ? Main.npc[ParentNPCID].damage * 1f : 10) * (Main.expertMode ? 0.5f : 1f) ),
                 (int) (66 * (Main.expertMode ? 0.5f : 1f)),

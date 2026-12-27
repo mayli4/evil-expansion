@@ -8,6 +8,7 @@ using System.Linq;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
+using Terraria.GameContent;
 using Terraria.GameContent.Bestiary;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
@@ -25,6 +26,7 @@ public class TerrorBatNPC : ModNPC {
         DashTelegraph,
         Dashing,
         Spitting,
+        Stunned,
     }
 
     public State CurrentState {
@@ -57,6 +59,7 @@ public class TerrorBatNPC : ModNPC {
 
     private const int spit_duration = 40;
     private const int spit_cooldown_time = 180;
+    private const int stun_duration = 90;
 
     private const float rotation_factor = 0.08f;
 
@@ -72,13 +75,16 @@ public class TerrorBatNPC : ModNPC {
         };
         NPCID.Sets.NPCBestiaryDrawOffset.Add(NPC.type, drawModifier);
         Main.npcFrameCount[Type] = 10;
+
+        NPCID.Sets.TrailCacheLength[Type] = 8;
+        NPCID.Sets.TrailingMode[Type] = 0;
     }
 
     public override void SetDefaults() {
         NPC.width = 40;
         NPC.height = 30;
-        NPC.lifeMax = 152;
-        NPC.damage = 60;
+        NPC.lifeMax = 202;
+        NPC.damage = 70;
         NPC.defense = 10;
         NPC.value = 100 * 2;
         NPC.noTileCollide = false;
@@ -259,6 +265,10 @@ public class TerrorBatNPC : ModNPC {
             case State.Spitting:
                 Spitting(targetPlayer);
                 break;
+
+            case State.Stunned:
+                Stunned(targetPlayer);
+                break;
         }
     }
 
@@ -309,6 +319,14 @@ public class TerrorBatNPC : ModNPC {
         NPC.rotation = NPC.velocity.X * rotation_factor;
 
         if(DashCooldown <= 0 && Vector2.Distance(NPC.Center, targetPlayer.Center) > 100f && Main.rand.NextBool(100)) {
+            SoundEngine.PlaySound(SoundID.Item1 with { Volume = 2f, PitchRange = (0.4f, 0.6f) });
+            SoundEngine.PlaySound(SoundID.Zombie7 with
+            {
+                PitchRange = (0.3f, 0.6f),
+                Volume = 1.1f,
+                MaxInstances = 50,
+                SoundLimitBehavior = SoundLimitBehavior.ReplaceOldest
+            }, NPC.Center);
             CurrentState = State.DashTelegraph;
             StateTimer = 25;
             NPC.netUpdate = true;
@@ -343,7 +361,8 @@ public class TerrorBatNPC : ModNPC {
 
         if(StateTimer == dash_duration) {
             Vector2 dashDirection = Vector2.Normalize(targetPlayer.Center - NPC.Center);
-            NPC.velocity = dashDirection * dash_speed;
+            NPC.velocity = dashDirection * dash_speed * (Main.expertMode ? 1.5f : 1f);
+            SoundEngine.PlaySound(SoundID.Item1 with { Volume = 1.9f, PitchRange = (-1.25f, -0.75f) });
         }
 
         NPC.rotation = NPC.velocity.X * rotation_factor;
@@ -378,7 +397,7 @@ public class TerrorBatNPC : ModNPC {
 
             NPC.velocity += shootDirection * -4;
 
-            SoundEngine.PlaySound(SoundID.NPCDeath13 with { Volume = 0.75f }, NPC.Center);
+            SoundEngine.PlaySound(SoundID.NPCDeath13 with { Volume = 0.75f, PitchRange = (0.25f, 0.75f) }, NPC.Center);
         }
 
         NPC.rotation = NPC.velocity.X * rotation_factor;
@@ -389,7 +408,60 @@ public class TerrorBatNPC : ModNPC {
             NPC.netUpdate = true;
         }
     }
+    public override void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone) {
+        StunEffect();
+        return;
+    }
+    public override void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone) {
+        if(projectile.type != ModContent.ProjectileType<TerrorBatSpit>()) {
+            StunEffect();
+        }
+        return;
+    }
+    public bool StunEffect() {
+        switch(CurrentState) {
+            case State.Dashing:
+                SoundEngine.PlaySound(SoundID.NPCDeath2 with { Volume = 0.4f, PitchRange = (0.5f, 1.0f) }, NPC.Center);
+                SoundEngine.PlaySound(SoundID.Item150 with { Volume = 0.4f, PitchRange = (-1f, -0.5f) });
+                for(int i = 0; i < 30; i++) {
+                    Dust.NewDust(
+                        NPC.position,
+                        NPC.width,
+                        NPC.height,
+                        DustID.Corruption,
+                        Main.rand.NextFloat(-3.5f, 3.5f), Main.rand.NextFloat(-3.5f, 3.5f),
+                        100,
+                        default,
+                        Main.rand.NextFloat(0.5f, 1.5f)
+                    );
+                }
+                NPC.velocity = -NPC.velocity * 0.5f;
+                CurrentState = State.Stunned;
+                StateTimer = stun_duration;
+                //NPC.knockBackResist = 0.05f;
+                break;
+        }
+        return true;
+    }
+    public void Stunned(Player targetPlayer) {
+        NPC.noTileCollide = false;
 
+        if(StateTimer == stun_duration) {
+            Vector2 stunDirection = -Vector2.Normalize(targetPlayer.Center - NPC.Center);
+            NPC.velocity = stunDirection * dash_speed * 0.3f;
+            NPC.velocity.Y -= 6.5f;
+        }
+
+        NPC.rotation += 0.2f * (StateTimer / 60f + 1f);
+        NPC.velocity.Y += 0.2f;
+
+        StateTimer--;
+        if(StateTimer <= 0) {
+            CurrentState = State.Awake;
+            NPC.velocity *= 0.5f;
+            NPC.netUpdate = true;
+        }
+    }
     public override void FindFrame(int frameHeight) {
         NPC.spriteDirection = NPC.direction;
 
@@ -427,6 +499,10 @@ public class TerrorBatNPC : ModNPC {
                     NPC.frameCounter = 0;
                 }
                 break;
+
+            case State.Stunned:
+                NPC.frame.Y = 9 * frameHeight;
+                break;
         }
     }
 
@@ -454,6 +530,24 @@ public class TerrorBatNPC : ModNPC {
             );
 
             return false;
+        }
+
+        if(CurrentState == State.DashTelegraph || CurrentState == State.Dashing || CurrentState == State.Stunned) { // Trail
+            for(int i = NPC.oldPos.Length - 1; i >= 0; i--) {
+                float opacity = (1f - (i / (float)NPC.oldPos.Length));
+                var texture2 = TextureAssets.Npc[Type].Value;
+                spriteBatch.Draw(
+                    texture2,
+                    NPC.oldPos[i] - screenPos + NPC.Size / 2,
+                    NPC.frame,
+                    drawColor * opacity * 0.3f, //new Color(103, 61, 255, 100)
+                    NPC.rotation,
+                    NPC.frame.Size() / 2,
+                    NPC.scale,
+                    SpriteEffects.None,
+                    0
+                );
+            }
         }
 
         if(NPC.IsABestiaryIconDummy) {

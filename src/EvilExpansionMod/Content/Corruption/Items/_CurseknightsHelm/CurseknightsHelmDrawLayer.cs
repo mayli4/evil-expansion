@@ -53,7 +53,7 @@ internal class CurseknightsHelmDrawLayer : PlayerDrawLayer {
         const float flameWidth = 22f;
 
         using(var scope = _targetLease.Scope(true, Color.Transparent)) {
-            using var pipeline = Graphics.Begin(0.5f * Main.GameViewMatrix.Zoom.X, Matrix.Identity);
+            using var pipeline = Graphics.Begin(0.5f, Matrix.Identity);
             pipeline.SetBlendState(BlendState.Additive);
 
             var glowTexture = Assets.Images.Sample.Glow1.Asset.Value;

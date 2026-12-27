@@ -36,8 +36,8 @@ internal class RenderCommandRunner : ILoadable {
     public void Load(Mod mod) {
         Main.QueueMainThreadAction(() =>
         {
-            _drawTarget = NewRenderTarget();
-            _swapTarget = NewRenderTarget();
+            _drawTarget = NewRenderTarget(1024, 1024);
+            _swapTarget = NewRenderTarget(1024, 1024);
         });
 
         Instance = this;
@@ -201,11 +201,18 @@ internal class RenderCommandRunner : ILoadable {
 
         _matrix = toScreenMatrix * screenToNDC;
         _scale = data.Scale;
+        
+        var zoomX = MathF.Abs(toScreenMatrix.M11);
+        var zoomY = MathF.Abs(toScreenMatrix.M22);
+        if(zoomX < 1e-5f) zoomX = 1f;
+        if(zoomY < 1e-5f) zoomY = 1f;
+
+        var viewportWidth = Math.Max(1, (int)(_drawBounds.Width * _scale / zoomX));
+        var viewportHeight = Math.Max(1, (int)(_drawBounds.Height * _scale / zoomY));
+
+        EnsureTargets(viewportWidth, viewportHeight);
 
         Graphics.Device.SetRenderTarget(_drawTarget);
-
-        var viewportWidth = (int)(_drawBounds.Width * _scale / Main.GameViewMatrix.Zoom.X);
-        var viewportHeight = (int)(_drawBounds.Height * _scale / Main.GameViewMatrix.Zoom.Y);
         Graphics.Device.Viewport = new(0, 0, viewportWidth, viewportHeight);
 
         Graphics.Device.ScissorRectangle = new(0, 0, viewportWidth, viewportHeight);
@@ -286,13 +293,22 @@ internal class RenderCommandRunner : ILoadable {
         Graphics.Device.Clear(Color.Transparent);
         Graphics.Device.BlendState = BlendState.AlphaBlend;
 
+        // Source texture is _swapTarget; use its size (targets are kept equal-sized, but be explicit).
         var source = new Vector4(
             0,
             0,
-            (float)currentViewport.Width / _drawTarget.Width,
-            (float)currentViewport.Height / _drawTarget.Height);
+            (float)currentViewport.Width / _swapTarget.Width,
+            (float)currentViewport.Height / _swapTarget.Height);
 
         var effect = _queue.Effects[data.EffectIndex];
+        
+        if(effect.Parameters["uSize"] is { } uSizeParam && uSizeParam.RowCount * uSizeParam.ColumnCount == 2) {
+            uSizeParam.SetValue(new Vector2(_swapTarget.Width, _swapTarget.Height));
+        }
+
+        if(effect.Parameters["uTexelSize"] is { } uTexelSizeParam && uTexelSizeParam.RowCount * uTexelSizeParam.ColumnCount == 2) {
+            uTexelSizeParam.SetValue(new Vector2(1f / _swapTarget.Width, 1f / _swapTarget.Height));
+        }
 
         QuadRenderer.Instance.Draw(
             _swapTarget,
@@ -352,11 +368,28 @@ internal class RenderCommandRunner : ILoadable {
             }
         }
     }
+    
+    
+    private void EnsureTargets(int width, int height) {
+        if(_drawTarget is not null && _swapTarget is not null
+            && _drawTarget.Width >= width && _drawTarget.Height >= height
+            && _swapTarget.Width >= width && _swapTarget.Height >= height) {
+            return;
+        }
 
-    private static RenderTarget2D NewRenderTarget() => new(
+        var newWidth = Math.Max(width, Math.Max(_drawTarget?.Width ?? 0, _swapTarget?.Width ?? 0));
+        var newHeight = Math.Max(height, Math.Max(_drawTarget?.Height ?? 0, _swapTarget?.Height ?? 0));
+
+        _drawTarget?.Dispose();
+        _swapTarget?.Dispose();
+        _drawTarget = NewRenderTarget(newWidth, newHeight);
+        _swapTarget = NewRenderTarget(newWidth, newHeight);
+    }
+
+    private static RenderTarget2D NewRenderTarget(int width, int height) => new(
         Graphics.Device,
-        GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Width * 2,
-        GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Height * 2,
+        width,
+        height,
         false,
         SurfaceFormat.Color,
         DepthFormat.None,

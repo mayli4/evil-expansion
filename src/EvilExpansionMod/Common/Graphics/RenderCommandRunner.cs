@@ -293,7 +293,6 @@ internal class RenderCommandRunner : ILoadable {
         Graphics.Device.Clear(Color.Transparent);
         Graphics.Device.BlendState = BlendState.AlphaBlend;
 
-        // Source texture is _swapTarget; use its size (targets are kept equal-sized, but be explicit).
         var source = new Vector4(
             0,
             0,
@@ -371,9 +370,8 @@ internal class RenderCommandRunner : ILoadable {
     
     
     private void EnsureTargets(int width, int height) {
-        if(_drawTarget is not null && _swapTarget is not null
-            && _drawTarget.Width >= width && _drawTarget.Height >= height
-            && _swapTarget.Width >= width && _swapTarget.Height >= height) {
+        if(_drawTarget.Width >= width && _drawTarget.Height >= height
+                                      && _swapTarget.Width >= width && _swapTarget.Height >= height) {
             return;
         }
 

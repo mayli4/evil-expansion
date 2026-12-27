@@ -370,8 +370,9 @@ internal class RenderCommandRunner : ILoadable {
     
     
     private void EnsureTargets(int width, int height) {
-        if(_drawTarget.Width >= width && _drawTarget.Height >= height
-                                      && _swapTarget.Width >= width && _swapTarget.Height >= height) {
+        if(_drawTarget is not null && _swapTarget is not null
+            && _drawTarget.Width >= width && _drawTarget.Height >= height
+            && _swapTarget.Width >= width && _swapTarget.Height >= height) {
             return;
         }
 

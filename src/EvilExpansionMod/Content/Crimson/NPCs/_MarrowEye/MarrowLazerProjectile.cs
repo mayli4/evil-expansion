@@ -17,7 +17,7 @@ namespace EvilExpansionMod.Content.Crimson;
 public class MarrowLazerProjectile : ModProjectile {
     public override string Texture => Assets.Images.Crimson.NPCs.MarrowEye.MarrowEyeNPC.KEY;
     static float DifficultyScaler => Main.expertMode ? (Main.masterMode ? 3f : 2f) : 1f;
-    public static readonly int DisappearFrames = 16;
+    public static readonly int DisappearFrames = 30;
 
     //Color mainColor = new(18, 0, 27);
     //Color secondaryColor = new(26, 23, 145);
@@ -46,10 +46,19 @@ public class MarrowLazerProjectile : ModProjectile {
 
     private SlotId loopSoundSlot = SlotId.Invalid;
 
-    public static readonly SoundStyle LaserLoopSound = new(Assets.Sounds.MarrowEye.MarrowEyeLoopedLaser.KEY)
+    public static float LaserLoopVolume => 1f; // Ranges from 0 to 1
+    public static float LaserCloseVolume => 1.0f;
+
+    public static SoundStyle LaserLoopSound => new(Assets.Sounds.MarrowEye.MarrowEyeLoop.KEY)
     {
         IsLooped = true,
-        Volume = 0.6f,
+        Volume = LaserLoopVolume,
+        PitchVariance = 0f,
+    };
+
+    public static SoundStyle LaserCloseSound => new(Assets.Sounds.MarrowEye.MarrowEyeClose.KEY)
+    {
+        Volume = LaserCloseVolume,
         PitchVariance = 0f,
     };
 
@@ -71,6 +80,10 @@ public class MarrowLazerProjectile : ModProjectile {
         var hitPoint = Projectile.position + Projectile.velocity * 8f;
         var lightColor = secondaryColor * 0.005f * Scale;
 
+        if(Projectile.timeLeft == DisappearFrames) {
+            SoundEngine.PlaySound(LaserCloseSound, Projectile.position);
+        }
+
         if(Projectile.timeLeft < DisappearFrames * 2) {
             if(!SoundEngine.TryGetActiveSound(loopSoundSlot, out var activeSound)) {
                 if(Projectile.timeLeft > DisappearFrames) {
@@ -82,10 +95,19 @@ public class MarrowLazerProjectile : ModProjectile {
 
                 if(Projectile.timeLeft <= DisappearFrames) {
                     float fadeProgress = (float)Projectile.timeLeft / DisappearFrames;
-                    activeSound.Volume = LaserLoopSound.Volume * fadeProgress;
+                    activeSound.Volume = LaserLoopVolume * fadeProgress;
+                }
+                else {
+                    activeSound.Volume = LaserLoopVolume;
                 }
             }
         }
+
+        //Main.NewText("Scale" + Scale, Microsoft.Xna.Framework.Color.White);
+        //Main.NewText("Projectile.timeLeft" + Projectile.timeLeft, Microsoft.Xna.Framework.Color.White);
+        Lighting.AddLight(Projectile.position, 4 * Scale, 0.5f * Scale, 4 * Scale);
+        //Lighting.AddLight(hitPoint, 3 * Scale, 0 * Scale, 3 * Scale);
+        //Lighting.AddLight(hitPoint, 15 * lightColor.R, lightColor.G, 15 * lightColor.B);
 
         for(var i = 0; i < 400; i++) {
             if(Collision.SolidCollision(hitPoint, 1, 1)) break;
@@ -98,26 +120,20 @@ public class MarrowLazerProjectile : ModProjectile {
                         {
                             SoundDisabled = true,
                             DamageSource = PlayerDeathReason.ByProjectile(player.whoAmI, Projectile.whoAmI),
-                            Damage = (int)(5 * DifficultyScaler),
+                            Damage = (int)(15 * DifficultyScaler),
                             HitDirection = MathF.Sign(player.Center.X - Projectile.position.X),
                         });
-
-                        hitCd = 1;
+                        hitCd = 3;
                     }
 
                     foundPlayerCollision = true;
                     break;
                 }
             }
-
-            Main.NewText(Scale);
-            Lighting.AddLight(Projectile.position, 15 * Scale, 02 * Scale, 15 * Scale);
-            Lighting.AddLight(hitPoint, lightColor.R, lightColor.G, lightColor.B);
-
             if(foundPlayerCollision) break;
             hitPoint += Projectile.velocity * 8f;
         }
-
+        Lighting.AddLight(hitPoint, 3 * Scale, 0 * Scale, 3 * Scale);
         Projectile.scale = (hitPoint - Projectile.position).Length();
 
         if(Projectile.timeLeft < DisappearFrames * 2 && Main.rand.NextBool(5)) {
@@ -292,6 +308,18 @@ public class MarrowLazerProjectile : ModProjectile {
             0.52f,
             starTexture.Size() / 2f,
             Scale * 0.1f + Main.rand.NextFloat() * 0.25f,
+            SpriteEffects.None,
+            0f
+        );
+
+        Main.spriteBatch.Draw(
+            glowTexture,
+            Projectile.position - Main.screenPosition,
+            null,
+            secondaryColor * (0.45f * Scale),
+            0f,
+            glowTexture.Size() / 2f,
+            Scale * 1.4f, // Increase to 2.0f+ for an even wider, softer fade
             SpriteEffects.None,
             0f
         );

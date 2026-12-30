@@ -81,8 +81,8 @@ public class TerrorBatNPC : ModNPC {
     }
 
     public override void SetDefaults() {
-        NPC.width = 40;
-        NPC.height = 30;
+        NPC.width = 45;
+        NPC.height = 32;
         NPC.lifeMax = 202;
         NPC.damage = 70;
         NPC.defense = 10;

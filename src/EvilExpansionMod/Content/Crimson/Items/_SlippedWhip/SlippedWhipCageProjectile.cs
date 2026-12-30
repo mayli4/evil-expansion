@@ -167,7 +167,16 @@ public class RibcagedNPCDebuff : ModBuff {
 }
 
 public class RibcagedNPC : GlobalNPC {
-    public override bool PreAI(NPC npc) => !npc.HasBuff<RibcagedNPCDebuff>();
+    //public override bool PreAI(NPC npc) => !npc.HasBuff<RibcagedNPCDebuff>();
+    public override bool PreAI(NPC npc) {
+        if(npc.HasBuff<RibcagedNPCDebuff>()) {
+            if(npc.ModNPC is MarrowEyeNPC marrowEye) {
+                marrowEye.InterruptToIdle();
+            }
+            return false;
+        }
+        return true;
+    }
 
     public override void ModifyHitByProjectile(NPC npc, Projectile projectile, ref NPC.HitModifiers modifiers) {
         if(!npc.HasBuff<RibcagedNPCDebuff>() || !(projectile.npcProj || projectile.trap || projectile.IsMinionOrSentryRelated)) return;

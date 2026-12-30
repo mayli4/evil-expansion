@@ -38,6 +38,7 @@ public class MarrowEyeNPC : ModNPC {
     }
 
     float _lookRotation;
+    float _angularVelocity;
     Vector2 _lookDirection;
     Vector2 _eyePosition;
 
@@ -48,6 +49,11 @@ public class MarrowEyeNPC : ModNPC {
     int _chain0;
     int _chain1;
     int _chain2 = -1;
+    private int reFireTimer = 0;
+    private int playerNoSeeTimer = 0;
+    private static readonly float MinLockAngle = MathHelper.ToRadians(20f);
+    private static readonly float MaxLockAngle = MathHelper.ToRadians(90f);
+    private static readonly float AngleRangeInv = 1f / (MaxLockAngle - MinLockAngle);
     public override void SetDefaults() {
         NPC.width = 50;
         NPC.height = 50;
@@ -98,7 +104,7 @@ public class MarrowEyeNPC : ModNPC {
         Tile spawnTile = Framing.GetTileSafely(spawnInfo.SpawnTileX, spawnInfo.SpawnTileY + 1);
         if(spawnTile.WallType == WallID.ObsidianBrickUnsafe || spawnTile.WallType == WallID.HellstoneBrickUnsafe)
             return 0.05f;
-        return 0.25f;
+        return 0.3f;
     }
 
     public override void ModifyNPCLoot(NPCLoot npcLoot) {
@@ -159,7 +165,8 @@ public class MarrowEyeNPC : ModNPC {
         // Chain creation logic
         var ringCenter = NPC.Center - new Vector2(2f, 51f);
 
-        var randomRotation = MathF.PI / 2f + Main.rand.NextFloatDirection() * MathF.PI / 6f;
+        //var randomRotation = MathF.PI / 2f + Main.rand.NextFloatDirection() * MathF.PI / 6f;
+        var randomRotation = MathF.PI / 2f + Main.rand.NextFloatDirection() * MathF.PI / Main.rand.NextFloat(3f, 6f);
 
         var foundEnd0 = false;
         var direction0 = randomRotation.ToRotationVector2();
@@ -279,7 +286,11 @@ public class MarrowEyeNPC : ModNPC {
             modifiers.FinalDamage *= 0.001f;
         }
     }
-
+    public void InterruptToIdle() {
+        if(State != State.Idle && NPC.HasBuff(ModContent.BuffType<RibcagedNPCDebuff>())) { // Triggered in the Slipped Whip Modprojectile .cs file
+            SwitchToIdle();
+        }
+    }
     public override void AI() {
         NPC.rotation = MathF.Sin(Main.GameUpdateCount * 0.025f + NPC.whoAmI * 574f) * 0.06f;
 
@@ -291,17 +302,28 @@ public class MarrowEyeNPC : ModNPC {
 
         _lookDirection = _lookRotation.ToRotationVector2();
 
+        if(reFireTimer > 0) reFireTimer--;
+
         switch(State) {
             case State.Idle:
+                //if(LazerProjectile is MarrowLazerProjectile closingLazerProjectile) {
+                //    if(closingLazerProjectile.Projectile.timeLeft >= MarrowLazerProjectile.DisappearFrames) {
+                //        closingLazerProjectile.Projectile.Kill();
+                //        SoundEngine.PlaySound(Assets.Sounds.MarrowEye.MarrowEyeClose.Asset, NPC.position);
+                //        //closingLazerProjectile.Projectile.timeLeft;
+                //    }
+                //    LazerProjectile = null;
+                //}
+
                 LazerProjectile = null;
 
                 NPC.frameCounter = Math.Max(NPC.frameCounter - 0.1, 0);
 
                 NPC.TargetClosest();
 
-                if(IsTargetValid(400f)) {
+                if(IsTargetValid(400f) && reFireTimer <= 0) {
                     State = State.Waking;
-                    SoundEngine.PlaySound(Assets.Sounds.MarrowEye.MarrowEyeChargeup.Asset with { Volume = 0.6f }, NPC.Center);
+                    SoundEngine.PlaySound(Assets.Sounds.MarrowEye.MarrowEyeFire.Asset with { Volume = 1f }, NPC.Center);
                 }
                 break;
             case State.Waking:
@@ -321,10 +343,25 @@ public class MarrowEyeNPC : ModNPC {
                     break;
                 }
 
-                _lookRotation = Utils.AngleTowards(
-                    _lookRotation,
-                    _directionToTarget.ToRotation(),
-                    0.01f);
+                //_lookRotation = Utils.AngleTowards(
+                //    _lookRotation,
+                //    _directionToTarget.ToRotation(),
+                //    0.01f);
+
+                float angleDiff = MathHelper.WrapAngle(_directionToTarget.ToRotation() - _lookRotation);
+                float absDiff = angleDiff < 0f ? -angleDiff : angleDiff;
+
+                float maxAngularSpeed = Main.expertMode ? 0.015f : 0.01f;
+                float momentumStep = Math.Clamp(_angularVelocity + angleDiff * 0.0003f, -maxAngularSpeed, maxAngularSpeed);
+                float lockedStep = Math.Clamp(angleDiff, -0.01f, 0.01f);
+
+                // 1.0 when <= 20°, 0.0 when >= 90°
+                float t = Math.Clamp((absDiff - MinLockAngle) * AngleRangeInv, 0f, 1f);
+                float finalStep = lockedStep + (momentumStep - lockedStep) * t;
+
+                _angularVelocity = finalStep;
+                _lookRotation = MathHelper.WrapAngle(_lookRotation + finalStep);
+                _lookDirection = _lookRotation.ToRotationVector2();
 
                 if(LazerProjectile is MarrowLazerProjectile lazerProjectile) {
                     lazerProjectile.Projectile.position = _eyePosition;
@@ -346,7 +383,12 @@ public class MarrowEyeNPC : ModNPC {
                     LazerProjectile = (projectile.ModProjectile as MarrowLazerProjectile)!;
                 }
 
-                if(!IsTargetValid(800f)) State = State.Idle;
+                if(!IsTargetValid(800f)) {
+                    playerNoSeeTimer++;
+                    if(playerNoSeeTimer >= 60) {
+                        SwitchToIdle();
+                    }
+                }
                 break;
         }
 
@@ -360,7 +402,12 @@ public class MarrowEyeNPC : ModNPC {
     bool IsTargetValid(float distance) {
         return _distanceToTarget < distance && Collision.CanHit(_eyePosition, 1, 1, Target.Center, 1, 1);
     }
-
+    private void SwitchToIdle() {
+        State = State.Idle;
+        reFireTimer = 90;
+        playerNoSeeTimer = 0;
+        _angularVelocity = 0;
+    }
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor) {
         var texture = TextureAssets.Npc[Type].Value;
         var whitesTexture = Assets.Images.Crimson.NPCs.MarrowEye.MarrowEyeWhites.Asset.Value;

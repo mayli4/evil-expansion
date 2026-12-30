@@ -54,8 +54,8 @@ public class LanternBatNPC : ModNPC {
     }
 
     public override void SetDefaults() {
-        NPC.width = 40;
-        NPC.height = 30;
+        NPC.width = 45;
+        NPC.height = 40;
         NPC.lifeMax = 520;
         NPC.damage = 66;
         NPC.defense = 6;

@@ -12,14 +12,26 @@ internal class VerletChain {
 
     private readonly Vector2[] _oldPositions;
     private readonly float[] _distances;
+    private readonly float _totalLength;
 
     public VerletChain(Vector2 initialPosition, float[] distances) {
         Positions = [.. Enumerable.Repeat(initialPosition, distances.Length + 1)];
         _oldPositions = [.. Enumerable.Repeat(initialPosition, distances.Length + 1)];
         _distances = distances;
+
+        foreach(var distance in distances) {
+            _totalLength += distance;
+        }
     }
 
     public void Update(Vector2? origin, Vector2? target) {
+        if(origin is Vector2 anchorOrigin && !((Positions[0] - anchorOrigin).LengthSquared() <= _totalLength * _totalLength)) {
+            for(var i = 0; i < Positions.Length; i++) {
+                Positions[i] = anchorOrigin;
+                _oldPositions[i] = anchorOrigin;
+            }
+        }
+
         for(var i = 0; i < Positions.Length; i++) {
             var velocity = Positions[i] - _oldPositions[i];
 

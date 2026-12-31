@@ -26,6 +26,8 @@ internal class RenderCommandRunner : ILoadable {
 
     private RenderTarget2D _drawTarget = null!;
     private RenderTarget2D _swapTarget = null!;
+    
+    private const int max_target_dimension = 8192;
 
     private float _scale;
     private Rectangle _drawBounds;
@@ -131,6 +133,15 @@ internal class RenderCommandRunner : ILoadable {
     private static Rectangle CalculateDrawBounds(RenderCommandQueue queue, int startIndex, float scale, Matrix matrix) {
         var minPosition = new Vector2(float.MaxValue, float.MaxValue);
         var maxPosition = new Vector2(float.MinValue, float.MinValue);
+        var hasPoints = false;
+
+        void Include(Vector2 position) {
+            if(!float.IsFinite(position.X) || !float.IsFinite(position.Y)) return;
+
+            hasPoints = true;
+            minPosition = Vector2.Min(minPosition, position);
+            maxPosition = Vector2.Max(maxPosition, position);
+        }
 
         var foundEnd = false;
         for(var i = startIndex; i < queue.Tags.Count && !foundEnd; i++) {
@@ -143,8 +154,7 @@ internal class RenderCommandRunner : ILoadable {
                     var dtData = queue.DrawTextureData[dataIndex];
                     var quadPositions = CollectionsMarshal.AsSpan(queue.Positions)[dtData.PositionDataIndex..(dtData.PositionDataIndex + 4)];
                     foreach(var position in quadPositions) {
-                        minPosition = Vector2.Min(minPosition, position);
-                        maxPosition = Vector2.Max(maxPosition, position);
+                        Include(position);
                     }
                     break;
                 case RenderCommandTag.DrawTrail:
@@ -160,22 +170,22 @@ internal class RenderCommandRunner : ILoadable {
                             trailPositions[j == trailPositions.Length - 1 ? j - 1 : j + 1],
                             tData.WidthFn(progress));
 
-                        var positionA = currentPosition + offset;
-                        var positionB = currentPosition - offset;
-
-                        minPosition = Vector2.Min(minPosition, positionA);
-                        minPosition = Vector2.Min(minPosition, positionB);
-
-                        maxPosition = Vector2.Max(maxPosition, positionA);
-                        maxPosition = Vector2.Max(maxPosition, positionB);
+                        Include(currentPosition + offset);
+                        Include(currentPosition - offset);
                     }
                     break;
                 case RenderCommandTag.ApplyEffect:
-                    var aeData = queue.ApplyEffectData[dataIndex];
-                    minPosition -= Vector2.One * aeData.Padding / scale;
-                    maxPosition += Vector2.One * aeData.Padding / scale;
+                    if(hasPoints) {
+                        var aeData = queue.ApplyEffectData[dataIndex];
+                        minPosition -= Vector2.One * aeData.Padding / scale;
+                        maxPosition += Vector2.One * aeData.Padding / scale;
+                    }
                     break;
             }
+        }
+        
+        if(!hasPoints) {
+            return new(0, 0, 1, 1);
         }
 
         var minPositionTransformed = Vector2.Transform(minPosition, matrix);
@@ -207,8 +217,8 @@ internal class RenderCommandRunner : ILoadable {
         if(zoomX < 1e-5f) zoomX = 1f;
         if(zoomY < 1e-5f) zoomY = 1f;
 
-        var viewportWidth = Math.Max(1, (int)(_drawBounds.Width * _scale / zoomX));
-        var viewportHeight = Math.Max(1, (int)(_drawBounds.Height * _scale / zoomY));
+        var viewportWidth = Math.Clamp((int)(_drawBounds.Width * _scale / zoomX), 1, max_target_dimension);
+        var viewportHeight = Math.Clamp((int)(_drawBounds.Height * _scale / zoomY), 1, max_target_dimension);
 
         EnsureTargets(viewportWidth, viewportHeight);
 
@@ -370,6 +380,9 @@ internal class RenderCommandRunner : ILoadable {
     
     
     private void EnsureTargets(int width, int height) {
+        width = Math.Clamp(width, 1, max_target_dimension);
+        height = Math.Clamp(height, 1, max_target_dimension);
+
         if(_drawTarget is not null && _swapTarget is not null
             && _drawTarget.Width >= width && _drawTarget.Height >= height
             && _swapTarget.Width >= width && _swapTarget.Height >= height) {

@@ -46,6 +46,7 @@ public class LingeringIchorProjectile : ModProjectile, ITileMask {
     public override void OnSpawn(IEntitySource source) {
         int varianceStrength = 15;
         IgniteVariance = Main.rand.Next(-varianceStrength, varianceStrength + 1);
+        Projectile.timeLeft = 600 + IgniteVariance;
     }
     public override void AI() {
         Lighting.AddLight(Projectile.Center, 0.65f, 0.65f, 0f);
@@ -152,7 +153,7 @@ public class LingeringIchorProjectile : ModProjectile, ITileMask {
             texture,
             Projectile.Center - Main.screenPosition - Vector2.UnitY * 16f,
             null,
-            Lighting.GetColor(Projectile.Center.ToTileCoordinates()) * alpha * 0.75f * (float)Math.Pow(1f + (float)((float)Compustiontimer+ (float)IgniteVariance / 500 + IgniteVariance), 2f),
+            Lighting.GetColor(Projectile.Center.ToTileCoordinates()) * alpha * 2f,
             0f,
             new(texture.Width / 2f, 0f),
             1f,

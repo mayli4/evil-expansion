@@ -16,7 +16,7 @@ public class CorruptAshGrass : ModTile {
         Main.tileBlendAll[Type] = false;
         Main.tileLighted[Type] = true;
         
-        TileID.Sets.Grass[Type] = true;
+        //TileID.Sets.Grass[Type] = true;
         TileID.Sets.CanBeDugByShovel[Type] = true;
         TileID.Sets.NeedsGrassFramingDirt[Type] = ModContent.TileType<CorruptAsh>();
         TileID.Sets.NeedsGrassFraming[Type] = true;
@@ -92,7 +92,12 @@ public class CorruptAshGrass : ModTile {
         sightColor = Color.Yellow;
         return true;
     }
-
+    public override void KillTile(int i, int j, ref bool fail, ref bool effectOnly, ref bool noItem) {
+        if(fail && !effectOnly) {
+            Main.tile[i, j].TileType = (ushort)ModContent.TileType<CorruptAsh>();
+            WorldGen.SquareTileFrame(i, j);
+        }
+    }
     protected virtual void GrowTiles(int i, int j) {
         var tile = Framing.GetTileSafely(i, j);
         var tileAbove = Framing.GetTileSafely(i, j - 1);
